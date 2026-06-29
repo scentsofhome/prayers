@@ -1,0 +1,2673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Orthodox Prayer Book</title>
+  <meta name="description" content="An iPhone-optimized Orthodox Prayer Book PWA with offline access, search, favorites, and liquid-glass design.">
+  
+  <style>
+    /* Fonts are system-local for fast iPhone loading. */
+
+    :root {
+      --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-prayer: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+
+      --app-bg: #f2dfcf;
+      --bg-deep: #d8ae82;
+      --bg-mesh-1: rgba(205, 139, 34, 0.62);
+      --bg-mesh-2: rgba(131, 43, 34, 0.32);
+      --bg-mesh-3: rgba(159, 38, 45, 0.36);
+      --bg-mesh-4: rgba(255, 226, 173, 0.72);
+
+      --glass-panel: rgba(255, 252, 246, 0.42);
+      --glass-panel-strong: rgba(255, 252, 246, 0.62);
+      --glass-card: rgba(255, 253, 248, 0.54);
+      --glass-card-hover: rgba(255, 255, 255, 0.68);
+      --glass-border: rgba(255, 255, 255, 0.78);
+      --glass-hairline: rgba(102, 75, 33, 0.12);
+      --glass-shadow: 0 24px 70px rgba(75, 48, 18, 0.14), 0 4px 18px rgba(47, 36, 20, 0.06);
+      --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.84), inset 0 -1px 0 rgba(126, 91, 45, 0.08);
+
+      --pill-bg: rgba(255, 255, 255, 0.66);
+      --pill-border: rgba(255, 255, 255, 0.92);
+      --pill-shadow: 0 12px 34px rgba(88, 60, 22, 0.14), inset 0 1px 0 rgba(255,255,255,0.95);
+
+      --text-main: #191510;
+      --text-soft: #2d251c;
+      --text-muted: #7c6c5b;
+      --accent: #9b5a16;
+      --accent-2: #b9741d;
+      --rubric: #8b4a18;
+      --selection: rgba(177, 98, 22, 0.23);
+    }
+
+    [data-theme="dark"] {
+      --app-bg: #130d0b;
+      --bg-deep: #241512;
+      --bg-mesh-1: rgba(217, 155, 63, 0.34);
+      --bg-mesh-2: rgba(137, 45, 34, 0.34);
+      --bg-mesh-3: rgba(152, 37, 43, 0.36);
+      --bg-mesh-4: rgba(244, 190, 96, 0.11);
+
+      --glass-panel: rgba(21, 22, 30, 0.42);
+      --glass-panel-strong: rgba(28, 29, 39, 0.58);
+      --glass-card: rgba(255, 255, 255, 0.075);
+      --glass-card-hover: rgba(255, 255, 255, 0.105);
+      --glass-border: rgba(255, 255, 255, 0.14);
+      --glass-hairline: rgba(255, 255, 255, 0.08);
+      --glass-shadow: 0 26px 84px rgba(0, 0, 0, 0.52), 0 4px 24px rgba(0, 0, 0, 0.32);
+      --inner-highlight: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -1px 0 rgba(0,0,0,0.24);
+
+      --pill-bg: rgba(255, 255, 255, 0.12);
+      --pill-border: rgba(255, 255, 255, 0.2);
+      --pill-shadow: 0 16px 40px rgba(0,0,0,0.36), inset 0 1px 0 rgba(255,255,255,0.18);
+
+      --text-main: #faf5ec;
+      --text-soft: #eee1cf;
+      --text-muted: #b9aa96;
+      --accent: #f2bf62;
+      --accent-2: #f0aa4f;
+      --rubric: #f2bf62;
+      --selection: rgba(226, 188, 85, 0.24);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::selection { background: var(--selection); }
+
+    html, body { height: 100%; }
+
+    body {
+      font-family: var(--font-ui);
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at 18% 14%, var(--bg-mesh-4), transparent 28%),
+        radial-gradient(circle at 10% 80%, rgba(255, 255, 255, 0.36), transparent 22%),
+        linear-gradient(135deg, var(--app-bg), var(--bg-deep));
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      transition: background-color 0.5s ease, color 0.5s ease;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.16;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.18) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.14) 1px, transparent 1px);
+      background-size: 64px 64px;
+      mask-image: radial-gradient(circle at 50% 48%, transparent 0%, rgba(0,0,0,0.15) 62%, rgba(0,0,0,0.42) 100%);
+    }
+
+    .fluid-background {
+      position: fixed;
+      inset: -42vmax;
+      width: auto;
+      height: auto;
+      z-index: 0;
+      background-image:
+        radial-gradient(circle at 18% 28%, var(--bg-mesh-1) 0%, transparent 31%),
+        radial-gradient(circle at 78% 18%, var(--bg-mesh-2) 0%, transparent 34%),
+        radial-gradient(circle at 56% 84%, var(--bg-mesh-3) 0%, transparent 35%),
+        conic-gradient(from 210deg at 50% 50%, rgba(255,255,255,0.1), rgba(218,176,79,0.12), rgba(44,73,130,0.12), rgba(145,42,53,0.12), rgba(255,255,255,0.1));
+      filter: blur(70px) saturate(1.18);
+      transform-origin: 50% 50%;
+      animation: fluidDrift 22s ease-in-out infinite alternate;
+      transition: background-image 0.5s ease, filter 0.5s ease;
+    }
+
+    .fluid-background::before,
+    .fluid-background::after {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      border-radius: 45%;
+      background:
+        radial-gradient(circle at 32% 38%, rgba(255,255,255,0.32), transparent 24%),
+        radial-gradient(circle at 72% 62%, rgba(212,175,55,0.28), transparent 28%);
+      animation: liquidBreath 14s ease-in-out infinite alternate;
+    }
+
+    .fluid-background::after {
+      inset: 22%;
+      animation-duration: 18s;
+      animation-direction: alternate-reverse;
+      opacity: 0.65;
+      background:
+        radial-gradient(circle at 42% 50%, rgba(68,92,148,0.26), transparent 34%),
+        radial-gradient(circle at 58% 46%, rgba(177,68,78,0.18), transparent 30%);
+    }
+
+    @keyframes fluidDrift {
+      0% { transform: translate3d(-1.5%, -1%, 0) rotate(-2deg) scale(1.02); }
+      50% { transform: translate3d(1.5%, 1%, 0) rotate(1deg) scale(1.06); }
+      100% { transform: translate3d(-2%, 1.5%, 0) rotate(3deg) scale(1.04); }
+    }
+
+    @keyframes liquidBreath {
+      0% { transform: translate3d(-4%, 1%, 0) scale(0.95, 1.04) rotate(-4deg); border-radius: 42% 58% 46% 54%; }
+      100% { transform: translate3d(4%, -2%, 0) scale(1.08, 0.96) rotate(5deg); border-radius: 58% 42% 56% 44%; }
+    }
+
+    .shape.liquidGL {
+      position: fixed;
+      inset: 3vh 2.5vw;
+      width: auto;
+      height: auto;
+      border-radius: 42px;
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0.9;
+    }
+
+    .app-glass {
+      width: min(96vw, 1480px);
+      height: min(94vh, 980px);
+      background: linear-gradient(145deg, var(--glass-panel-strong), var(--glass-panel));
+      backdrop-filter: blur(34px) saturate(172%);
+      -webkit-backdrop-filter: blur(34px) saturate(172%);
+      border: 1px solid var(--glass-border);
+      border-radius: 36px;
+      box-shadow: var(--inner-highlight), var(--glass-shadow);
+      display: flex;
+      z-index: 10;
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      transition: background 0.5s, border-color 0.5s, box-shadow 0.5s;
+    }
+
+    .app-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        linear-gradient(130deg, rgba(255,255,255,0.44), transparent 22%, transparent 68%, rgba(255,255,255,0.16)),
+        radial-gradient(circle at 18% 6%, rgba(255,255,255,0.42), transparent 24%);
+      opacity: 0.72;
+      mix-blend-mode: screen;
+    }
+
+    .app-glass::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      pointer-events: none;
+      z-index: 1;
+      border-radius: 35px;
+      border: 1px solid rgba(255,255,255,0.28);
+      box-shadow: inset 0 0 0 1px var(--glass-hairline);
+    }
+
+    .sidebar,
+    .main-content { position: relative; z-index: 3; }
+
+    .sidebar {
+      width: 302px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.04));
+      border-right: 1px solid var(--glass-border);
+      display: flex;
+      flex-direction: column;
+      padding: 30px 18px;
+      box-shadow: inset -1px 0 0 rgba(255,255,255,0.18);
+    }
+
+    .brand {
+      padding: 4px 12px 0;
+      margin-bottom: 34px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 18px;
+    }
+
+    .brand-title {
+      font-family: var(--font-prayer);
+      font-size: 29px;
+      line-height: 0.95;
+      font-weight: 700;
+      letter-spacing: -0.045em;
+      color: var(--text-main);
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--accent);
+      margin-top: 8px;
+      font-weight: 800;
+    }
+
+    .theme-toggle,
+    .mobile-toggle {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,0.22));
+      box-shadow: var(--pill-shadow);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      cursor: pointer;
+      transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.3s;
+    }
+
+    .theme-toggle {
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+    }
+
+    .theme-toggle:hover,
+    .mobile-toggle:hover { transform: translateY(-1px) scale(1.04); }
+    .theme-toggle:active,
+    .mobile-toggle:active { transform: scale(0.96); }
+
+    .nav-group { margin-bottom: 30px; position: relative; }
+    .nav-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.16em;
+      margin-bottom: 12px;
+      padding-left: 13px;
+    }
+
+    .nav-list {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 2px;
+    }
+
+    .nav-item {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      position: relative;
+      padding: 12px 16px;
+      border-radius: 16px;
+      cursor: pointer;
+      font-size: 14.5px;
+      font-weight: 650;
+      color: var(--text-muted);
+      transition: color 0.25s ease, transform 0.25s ease;
+      z-index: 2;
+      user-select: none;
+    }
+
+    .nav-item:hover { color: var(--text-main); transform: translateX(2px); }
+    .nav-item.active { color: var(--text-main); font-weight: 800; }
+
+    .liquid-pill {
+      position: absolute;
+      left: 2px;
+      width: calc(100% - 4px);
+      height: 46px;
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,0.28));
+      border: 1px solid var(--pill-border);
+      border-radius: 16px;
+      box-shadow: var(--pill-shadow);
+      backdrop-filter: blur(24px) saturate(175%);
+      -webkit-backdrop-filter: blur(24px) saturate(175%);
+      transition:
+        transform 0.58s cubic-bezier(0.2, 1.4, 0.34, 1),
+        width 0.58s cubic-bezier(0.2, 1.4, 0.34, 1),
+        background 0.5s,
+        border-color 0.5s;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+    }
+
+    .liquid-pill::after,
+    .seg-pill::after {
+      content: "";
+      position: absolute;
+      inset: 1px 2px auto 2px;
+      height: 48%;
+      border-radius: inherit;
+      background: linear-gradient(180deg, rgba(255,255,255,0.55), transparent);
+      pointer-events: none;
+    }
+
+    .main-content {
+      flex: 1;
+      display: block;
+      min-width: 0;
+      height: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    .toolbar {
+      min-height: 78px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 14px 18px;
+      gap: 14px;
+      margin: clamp(18px, 3vw, 34px) auto 22px;
+      width: calc(100% - clamp(32px, 7vw, 72px));
+      max-width: 900px;
+      border: 1px solid var(--glass-border);
+      border-radius: 26px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.18), rgba(255,255,255,0.05));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.24), 0 14px 38px rgba(85, 46, 15, 0.08);
+      z-index: 4;
+    }
+
+    .seg-control {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(255,255,255,0.16);
+      border: 1px solid var(--glass-border);
+      border-radius: 999px;
+      padding: 5px;
+      position: relative;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 8px 26px rgba(65,44,19,0.08);
+      backdrop-filter: blur(20px) saturate(160%);
+      -webkit-backdrop-filter: blur(20px) saturate(160%);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 20px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      z-index: 2;
+      transition: color 0.25s, transform 0.25s;
+    }
+
+    .seg-btn:hover,
+    .seg-btn.active { color: var(--text-main); }
+    .seg-btn:active { transform: scale(0.96); }
+
+    .seg-pill {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      height: calc(100% - 10px);
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,0.24));
+      border: 1px solid var(--pill-border);
+      border-radius: 999px;
+      box-shadow: var(--pill-shadow);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      transition:
+        transform 0.58s cubic-bezier(0.2, 1.4, 0.34, 1),
+        width 0.58s cubic-bezier(0.2, 1.4, 0.34, 1),
+        background 0.5s;
+      z-index: 1;
+    }
+
+    .content-scroll {
+      overflow: visible;
+      padding: 0 clamp(26px, 4.6vw, 64px) clamp(26px, 4.6vw, 64px);
+      position: relative;
+      scroll-behavior: smooth;
+      scrollbar-gutter: stable;
+    }
+
+    .content-scroll > * {
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .page-header {
+      margin-bottom: 34px;
+      padding: 4px 2px 0;
+    }
+
+    .page-title {
+      font-family: var(--font-prayer);
+      font-size: clamp(42px, 6vw, 70px);
+      line-height: 0.94;
+      font-weight: 700;
+      letter-spacing: -0.055em;
+      margin-bottom: 14px;
+      color: var(--text-main);
+      text-wrap: balance;
+    }
+
+    .page-subtitle {
+      font-size: clamp(15px, 1.6vw, 18px);
+      color: var(--accent);
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      max-width: 680px;
+    }
+
+    .prayer-card {
+      position: relative;
+      background: linear-gradient(145deg, var(--glass-card-hover), var(--glass-card));
+      border: 1px solid var(--glass-border);
+      border-radius: 30px;
+      padding: clamp(26px, 4vw, 42px);
+      margin-bottom: 24px;
+      box-shadow: var(--inner-highlight), var(--glass-shadow);
+      overflow: hidden;
+      transition:
+        transform 0.42s cubic-bezier(0.2, 1.25, 0.36, 1),
+        background 0.35s,
+        border-color 0.35s,
+        box-shadow 0.35s;
+    }
+
+    .prayer-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.8;
+      background:
+        linear-gradient(120deg, rgba(255,255,255,0.5), transparent 18%, transparent 74%, rgba(255,255,255,0.16)),
+        radial-gradient(circle at 18% 0%, rgba(255,255,255,0.54), transparent 30%);
+      mix-blend-mode: screen;
+    }
+
+    .prayer-card::after {
+      content: "";
+      position: absolute;
+      left: 26px;
+      right: 26px;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.75), transparent);
+      pointer-events: none;
+    }
+
+    .prayer-card:hover {
+      transform: translateY(-3px) scale(1.006);
+      background: linear-gradient(145deg, var(--glass-card-hover), var(--glass-card));
+      border-color: rgba(255,255,255,0.92);
+      box-shadow: var(--inner-highlight), 0 30px 84px rgba(72,48,20,0.17), 0 8px 22px rgba(47,36,20,0.08);
+    }
+
+    [data-theme="dark"] .prayer-card:hover { border-color: rgba(255,255,255,0.2); }
+
+    .prayer-card h3 {
+      position: relative;
+      z-index: 1;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.25;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      margin-bottom: 22px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .prayer-card h3::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, rgba(147,100,15,0.36), transparent);
+    }
+
+    .prayer-text {
+      position: relative;
+      z-index: 1;
+      font-family: var(--font-prayer);
+      font-size: clamp(22px, 2vw, 27px);
+      line-height: 1.52;
+      color: var(--text-soft);
+      letter-spacing: -0.01em;
+    }
+
+    .prayer-text p { margin-bottom: 18px; }
+    .prayer-text p:last-child { margin-bottom: 0; }
+
+    .rubric {
+      max-width: 900px;
+      margin: 8px auto 24px;
+      padding: 16px 20px;
+      border: 1px solid rgba(155, 45, 53, 0.16);
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(155,45,53,0.08), rgba(255,255,255,0.16));
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      font-family: var(--font-ui);
+      font-style: italic;
+      color: var(--rubric);
+      font-size: 14.5px;
+      font-weight: 700;
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.28);
+    }
+
+    .mobile-toggle {
+      display: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      place-items: center;
+      background: var(--pill-bg);
+    }
+
+    .line { overflow: hidden; }
+
+    @media (max-width: 980px) {
+      .app-glass {
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+        border: none;
+      }
+
+      .app-glass::after { border-radius: 0; }
+
+      .shape.liquidGL { inset: 0; border-radius: 0; }
+
+      .sidebar {
+        position: absolute;
+        left: -104%;
+        top: 0;
+        height: 100%;
+        width: min(84vw, 330px);
+        background: linear-gradient(145deg, var(--glass-panel-strong), var(--glass-panel));
+        backdrop-filter: blur(34px) saturate(172%);
+        -webkit-backdrop-filter: blur(34px) saturate(172%);
+        transition: left 0.42s cubic-bezier(0.2, 0.92, 0.28, 1);
+        z-index: 20;
+        box-shadow: 28px 0 70px rgba(0,0,0,0.24);
+      }
+
+      .sidebar.open { left: 0; }
+      .mobile-toggle { display: grid; }
+      .content-scroll { padding: 0 20px 42px; }
+      .toolbar { padding: 12px 14px; overflow-x: auto; min-height: 72px; width: calc(100% - 40px); }
+      .seg-btn { padding: 9px 15px; }
+      .prayer-card { border-radius: 26px; }
+    }
+
+    @media (max-width: 560px) {
+      .toolbar { gap: 10px; }
+      .seg-control { flex: 0 0 auto; }
+      .page-title { font-size: 40px; }
+      .prayer-text { font-size: 22px; }
+      .prayer-card { padding: 24px 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+
+    ::-webkit-scrollbar { width: 9px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--text-muted) 28%, transparent);
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background-clip: content-box;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--text-muted) 42%, transparent); }
+
+
+    /* ===== IPHONE-FIRST PERFORMANCE GLASS ===== */
+    html {
+      height: 100%;
+      background: var(--app-bg);
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    body {
+      min-height: 100dvh;
+      height: 100dvh;
+      touch-action: manipulation;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.32), rgba(255,255,255,0) 32%),
+        radial-gradient(circle at 20% 0%, rgba(255,255,255,.45), transparent 34%);
+      mix-blend-mode: soft-light;
+      opacity: .72;
+    }
+
+    .app-glass,
+    .sidebar,
+    .toolbar,
+    .prayer-card,
+    .seg-control,
+    .theme-toggle,
+    .liquid-pill,
+    .seg-pill {
+      transform: translateZ(0);
+      will-change: auto;
+    }
+
+    .app-glass::before,
+    .prayer-card::before,
+    .toolbar::before,
+    .sidebar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background:
+        linear-gradient(145deg, rgba(255,255,255,.58), rgba(255,255,255,.08) 36%, rgba(255,255,255,0) 62%),
+        radial-gradient(circle at 18% 0%, rgba(255,255,255,.55), transparent 28%);
+      opacity: .58;
+      mask-image: linear-gradient(#000, transparent 82%);
+      -webkit-mask-image: linear-gradient(#000, transparent 82%);
+    }
+
+    .prayer-card { position: relative; overflow: hidden; }
+    .toolbar, .sidebar { position: relative; }
+
+    .mobile-performance-note {
+      display: none;
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      background: rgba(255,255,255,.42);
+      color: var(--text-muted);
+      font: 600 12px/1.35 var(--font-ui);
+    }
+
+    @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .app-glass, .sidebar, .toolbar, .prayer-card, .seg-control, .theme-toggle {
+        background: var(--glass-panel-strong);
+      }
+    }
+
+    @media (max-width: 900px), (pointer: coarse) {
+      body {
+        align-items: stretch;
+        justify-content: stretch;
+        overflow: hidden;
+      }
+
+      .fluid-background {
+        top: -20%; left: -20%;
+        width: 140%; height: 140%;
+        filter: blur(28px) saturate(116%);
+        animation: none;
+        transform: translateZ(0);
+      }
+
+      .shape.liquidGL {
+        display: none !important;
+      }
+
+      .app-glass {
+        width: 100vw;
+        height: 100dvh;
+        max-width: none;
+        border-radius: 0;
+        border: 0;
+        box-shadow: none;
+        background: rgba(255, 252, 246, 0.54);
+        backdrop-filter: blur(18px) saturate(135%);
+        -webkit-backdrop-filter: blur(18px) saturate(135%);
+      }
+
+      [data-theme="dark"] .app-glass {
+        background: rgba(13, 15, 23, 0.66);
+      }
+
+      .toolbar {
+        height: calc(62px + env(safe-area-inset-top));
+        padding: env(safe-area-inset-top) 12px 0;
+        gap: 8px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        background: rgba(255,255,255,.28);
+        backdrop-filter: blur(16px) saturate(132%);
+        -webkit-backdrop-filter: blur(16px) saturate(132%);
+      }
+      .toolbar::-webkit-scrollbar { display: none; }
+
+      .sidebar {
+        width: min(84vw, 320px);
+        padding: calc(26px + env(safe-area-inset-top)) 14px 24px;
+        background: rgba(255, 252, 246, .72);
+        backdrop-filter: blur(22px) saturate(138%);
+        -webkit-backdrop-filter: blur(22px) saturate(138%);
+      }
+      [data-theme="dark"] .sidebar { background: rgba(13, 15, 23, .86); }
+
+      .brand { margin-bottom: 22px; }
+      .nav-group { margin-bottom: 20px; }
+      .nav-item { min-height: 42px; display: flex; align-items: center; }
+      .liquid-pill { height: 42px; }
+
+      .seg-control {
+        flex: 0 0 auto;
+        border-radius: 15px;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+      }
+      .seg-btn { padding: 8px 13px; font-size: 13px; white-space: nowrap; }
+
+      .content-scroll {
+        padding: 0 15px calc(34px + env(safe-area-inset-bottom));
+      }
+
+      .page-header { margin-bottom: 22px; }
+      .page-title {
+        font-size: clamp(31px, 10vw, 42px);
+        line-height: .95;
+        letter-spacing: -.055em;
+      }
+      .page-subtitle { font-size: 14px; }
+
+      .prayer-card {
+        padding: 22px 18px;
+        margin-bottom: 16px;
+        border-radius: 22px;
+        box-shadow: 0 14px 36px rgba(67, 45, 18, .10), inset 0 1px 0 rgba(255,255,255,.7);
+        background: rgba(255, 253, 248, .58);
+        backdrop-filter: blur(12px) saturate(124%);
+        -webkit-backdrop-filter: blur(12px) saturate(124%);
+        transition: none;
+      }
+      .prayer-card:hover { transform: none; }
+
+      [data-theme="dark"] .prayer-card {
+        background: rgba(255,255,255,.055);
+        box-shadow: 0 14px 36px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.08);
+      }
+
+      .prayer-card h3 { font-size: 17px; margin-bottom: 14px; }
+      .prayer-text {
+        font-size: clamp(18px, 4.8vw, 21px);
+        line-height: 1.58;
+        letter-spacing: .002em;
+      }
+      .prayer-text p { margin-bottom: 14px; }
+      .rubric { font-size: 14px; padding-inline: 4px; }
+    }
+
+    @media (prefers-reduced-motion: reduce), (max-width: 900px) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+      }
+      .content-scroll, .prayer-card, .seg-pill, .liquid-pill {
+        transition-duration: .12s !important;
+      }
+    }
+
+
+    /* ===== MOBILE MENU FIX: true overlay, no content squish ===== */
+    .brand-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sidebar-close {
+      display: none;
+      appearance: none;
+      width: 42px;
+      height: 42px;
+      min-width: 42px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,0.22));
+      box-shadow: var(--pill-shadow);
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      appearance: none;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      background: transparent;
+    }
+
+    @media (max-width: 900px), (pointer: coarse) {
+      .app-glass {
+        display: block;
+        overflow: hidden;
+      }
+
+      .main-content {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        min-width: 0;
+        transform: none !important;
+        margin: 0 !important;
+        overflow-y: auto;
+        overflow-x: hidden;
+      }
+
+      .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        height: 100dvh !important;
+        max-height: 100dvh !important;
+        transform: translate3d(-108%, 0, 0) !important;
+        transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+        will-change: transform;
+        z-index: 50 !important;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .sidebar.open {
+        transform: translate3d(0, 0, 0) !important;
+        left: 0 !important;
+      }
+
+      .sidebar-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 45;
+        opacity: 0;
+        pointer-events: none;
+        background: rgba(25, 21, 16, 0.20);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        transition: opacity 0.22s ease;
+      }
+
+      .app-glass.menu-open .sidebar-backdrop {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .sidebar-close { display: grid; }
+
+      .brand {
+        align-items: center;
+      }
+
+      .toolbar {
+        width: 100%;
+        max-width: 100vw;
+      }
+
+      .content-scroll {
+        width: 100%;
+        max-width: 100vw;
+      }
+    }
+
+
+    /* ===== ENHANCED PWA FEATURES ===== */
+    :root { --reader-scale: 1; }
+
+    .toolbar-spacer { flex: 1 1 auto; min-width: 8px; }
+
+    .reading-progress {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      z-index: 10;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .reading-progress span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      box-shadow: 0 0 18px rgba(212,175,55,.38);
+      transition: width .12s linear;
+    }
+
+    .search-shell {
+      flex: 0 1 260px;
+      min-width: 180px;
+      height: 42px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: linear-gradient(135deg, rgba(255,255,255,.34), rgba(255,255,255,.12));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 8px 24px rgba(67,45,18,.08);
+      color: var(--text-muted);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+    }
+
+    .search-shell input {
+      appearance: none;
+      border: 0;
+      outline: 0;
+      width: 100%;
+      min-width: 0;
+      background: transparent;
+      color: var(--text-main);
+      font: 700 14px/1 var(--font-ui);
+    }
+
+    .search-shell input::placeholder { color: var(--text-muted); opacity: .82; }
+
+    .tool-btn,
+    .card-action,
+    .quick-chip {
+      appearance: none;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,.18));
+      box-shadow: var(--pill-shadow);
+      border-radius: 999px;
+      cursor: pointer;
+      font: 800 13px/1 var(--font-ui);
+      transition: transform .18s ease, border-color .2s ease, background .2s ease;
+      backdrop-filter: blur(14px) saturate(150%);
+      -webkit-backdrop-filter: blur(14px) saturate(150%);
+    }
+
+    .tool-btn { height: 42px; padding: 0 14px; white-space: nowrap; }
+    .tool-btn.icon { min-width: 42px; padding-inline: 11px; }
+    .tool-btn:hover, .card-action:hover, .quick-chip:hover { transform: translateY(-1px); }
+    .tool-btn:active, .card-action:active, .quick-chip:active { transform: scale(.97); }
+
+    .prayer-card-header {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .prayer-card-header h3 { margin-bottom: 0; }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+
+    .card-action {
+      min-width: 34px;
+      height: 34px;
+      display: inline-grid;
+      place-items: center;
+      padding: 0 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .card-action.favorited {
+      color: var(--accent);
+      border-color: color-mix(in srgb, var(--accent) 42%, var(--glass-border));
+      background: linear-gradient(135deg, rgba(226,188,85,.25), rgba(255,255,255,.12));
+    }
+
+    .category-section { margin: 0 auto 34px; }
+    .category-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 8px auto 14px;
+      font: 900 13px/1 var(--font-ui);
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--text-muted);
+    }
+
+    .category-heading span:last-child {
+      opacity: .7;
+      font-weight: 800;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(148px, 1fr));
+      gap: 10px;
+      margin: 0 auto 28px;
+      max-width: 900px;
+    }
+
+    .quick-chip {
+      min-height: 44px;
+      padding: 12px 14px;
+      text-align: left;
+      color: var(--text-soft);
+    }
+
+    .empty-state {
+      max-width: 760px;
+      margin: 42px auto;
+      padding: 28px;
+      border-radius: 28px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-card);
+      box-shadow: var(--glass-shadow);
+      color: var(--text-muted);
+      font: 700 16px/1.5 var(--font-ui);
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 0 auto 24px;
+      max-width: 900px;
+    }
+
+    .setting-tile {
+      padding: 22px;
+      border-radius: 26px;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-card);
+      box-shadow: var(--glass-shadow);
+    }
+
+    .setting-tile h3 {
+      font: 900 16px/1.1 var(--font-ui);
+      color: var(--text-main);
+      margin-bottom: 8px;
+    }
+
+    .setting-tile p {
+      font: 650 14px/1.45 var(--font-ui);
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+
+    .prayer-text {
+      font-size: calc(clamp(19px, 2.05vw, 22px) * var(--reader-scale));
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: max(24px, env(safe-area-inset-bottom));
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      z-index: 200;
+      pointer-events: none;
+      padding: 11px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      background: rgba(25, 21, 16, .78);
+      color: white;
+      font: 800 13px/1 var(--font-ui);
+      box-shadow: 0 14px 36px rgba(0,0,0,.22);
+      transition: opacity .22s ease, transform .22s ease;
+      backdrop-filter: blur(16px) saturate(150%);
+      -webkit-backdrop-filter: blur(16px) saturate(150%);
+    }
+
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .focus-mode .sidebar { display: none; }
+    .focus-mode .app-glass { max-width: 980px; }
+    .focus-mode .toolbar { background: rgba(255,255,255,.10); }
+    .focus-mode .content-scroll > * { max-width: 760px; }
+
+    @media (max-width: 900px), (pointer: coarse) {
+      .toolbar-spacer { display: none; }
+      .search-shell { flex: 0 0 190px; height: 38px; min-width: 170px; padding-inline: 11px; }
+      .search-shell input { font-size: 13px; }
+      .tool-btn { height: 38px; padding: 0 12px; }
+      .tool-btn.icon { min-width: 38px; padding-inline: 9px; }
+      .prayer-card-header { gap: 10px; margin-bottom: 14px; }
+      .card-actions { gap: 5px; }
+      .card-action { min-width: 31px; height: 31px; padding: 0 8px; }
+      .prayer-text { font-size: calc(clamp(18px, 4.8vw, 21px) * var(--reader-scale)); }
+      .quick-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+      .quick-chip { min-height: 42px; padding: 10px 12px; font-size: 12.5px; }
+      .focus-mode .toolbar { display: none; }
+      .focus-mode .content-scroll { padding-top: calc(18px + env(safe-area-inset-top)); }
+    }
+
+
+    /* ===== V4 BUG FIXES ===== */
+    .focus-exit {
+      display: none;
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(18px, env(safe-area-inset-bottom));
+      z-index: 220;
+      min-height: 42px;
+      padding: 0 15px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,.22));
+      box-shadow: var(--pill-shadow);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      font: 900 13px/1 var(--font-ui);
+      cursor: pointer;
+    }
+
+    .focus-mode .focus-exit { display: inline-flex; }
+
+    .scroll-top {
+      display: none;
+      position: fixed;
+      right: max(14px, env(safe-area-inset-right));
+      bottom: max(70px, calc(env(safe-area-inset-bottom) + 68px));
+      z-index: 215;
+      min-height: 42px;
+      padding: 0 14px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid var(--glass-border);
+      color: var(--text-main);
+      background: linear-gradient(135deg, var(--pill-bg), rgba(255,255,255,.22));
+      box-shadow: var(--pill-shadow);
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      font: 900 13px/1 var(--font-ui);
+      cursor: pointer;
+    }
+
+    .scroll-top.show { display: inline-flex; }
+
+    .single-prayer-tools {
+      display: flex;
+      gap: 10px;
+      margin: 0 auto 18px;
+      max-width: 900px;
+    }
+
+    @media (max-width: 900px), (pointer: coarse) {
+      .toolbar {
+        height: auto;
+        min-height: calc(104px + env(safe-area-inset-top));
+        padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+        flex-wrap: wrap;
+        align-content: center;
+        overflow-x: visible;
+        overflow-y: visible;
+        width: calc(100% - 30px);
+        margin: 15px auto 18px;
+      }
+
+      .toolbar .mobile-toggle { order: 1; }
+      #office-control { order: 2; }
+      #rule-control { order: 3; }
+      #today-btn { order: 4; }
+      #font-down-btn { order: 5; }
+      #font-up-btn { order: 6; }
+      #focus-btn { order: 7; }
+      .search-shell {
+        order: 20;
+        flex: 1 0 100%;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+      }
+
+      .prayer-card-header {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .card-actions {
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+
+      .single-prayer-tools { margin-bottom: 14px; }
+      .psalm-inline-list span { min-height: 36px; padding: 0 14px; }
+    }
+
+    @media (max-width: 390px) {
+      .seg-btn { padding: 8px 10px; font-size: 12px; }
+      .tool-btn { padding-inline: 10px; }
+      .tool-btn.icon { min-width: 36px; }
+    }
+
+
+
+
+    /* v6 glass stabilization: keep the liquid look, remove harsh duplicate shine layers. */
+    .app-glass::before,
+    .prayer-card::before,
+    .toolbar::before,
+    .sidebar::before {
+      opacity: 0.26 !important;
+      mix-blend-mode: normal !important;
+    }
+
+    .prayer-card::before {
+      background: linear-gradient(130deg, rgba(255,255,255,0.30), transparent 38%, rgba(255,255,255,0.08)) !important;
+    }
+
+    @media (max-width: 900px), (pointer: coarse) {
+      .app-glass::before,
+      .prayer-card::before,
+      .toolbar::before,
+      .sidebar::before { opacity: 0.16 !important; }
+      .fluid-background { filter: blur(24px) saturate(112%); }
+    }
+  </style>
+
+  <!-- PWA / iPhone app settings -->
+  <meta name="theme-color" content="#f6efe2">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Prayer Book">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" href="icons/icon-192.png" sizes="192x192">
+
+</head>
+<body>
+
+  <!-- Fluid Background acts as the liquid behind the glass -->
+  <div class="fluid-background"></div>
+  
+  <!-- Decorative lens surface; disabled on iPhone for speed. -->
+  <div class="shape liquidGL" aria-hidden="true"></div>
+
+  <!-- Main Glass Application -->
+  <div class="app-glass">
+    
+    <!-- SIDEBAR -->
+    <nav class="sidebar" id="sidebar">
+      <div class="brand">
+        <div>
+          <div class="brand-title">Orthodox</div>
+          <div class="brand-subtitle">Prayer Book</div>
+        </div>
+        <div class="brand-actions">
+          <button class="theme-toggle" id="theme-btn" aria-label="Toggle Theme">
+            <!-- Icon injected by JS -->
+          </button>
+          <button class="sidebar-close" id="close-menu-btn" aria-label="Close menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+      
+      <div class="nav-group">
+        <div class="nav-label">Daily Office</div>
+        <div class="nav-list" id="day-nav">
+          <div class="liquid-pill" id="day-pill"></div>
+          <!-- Days populated dynamically -->
+        </div>
+      </div>
+      
+      <div class="nav-group">
+        <div class="nav-label">Library</div>
+        <div class="nav-list" id="lib-nav">
+          <div class="liquid-pill" id="lib-pill"></div>
+          <button type="button" class="nav-item" data-view="library">Prayer Library</button>
+          <button type="button" class="nav-item" data-view="search">Search</button>
+          <button type="button" class="nav-item" data-view="favorites">Favorites</button>
+          <button type="button" class="nav-item" data-view="occasions">Occasions</button>
+          <button type="button" class="nav-item" data-view="communion">Holy Communion</button>
+          <button type="button" class="nav-item" data-view="settings">Settings & Sources</button>
+          <button type="button" class="nav-item" data-view="notes">Notes & Tones</button>
+        </div>
+      </div>
+    </nav>
+
+    <button class="sidebar-backdrop" id="sidebar-backdrop" aria-label="Close menu"></button>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+      <header class="toolbar">
+        <div class="reading-progress" aria-hidden="true"><span id="reading-progress"></span></div>
+        <button class="mobile-toggle" id="menu-btn" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+
+        <!-- Segmented Controls with Liquid Pills -->
+        <div class="seg-control" id="office-control" style="display: none;">
+          <div class="seg-pill" id="office-pill"></div>
+          <button class="seg-btn active" data-office="Morning">Morning</button>
+          <button class="seg-btn" data-office="Evening">Evening</button>
+        </div>
+        
+        <div class="seg-control" id="rule-control" style="display: none;">
+          <div class="seg-pill" id="rule-pill"></div>
+          <button class="seg-btn active" data-mode="full">Full Rule</button>
+          <button class="seg-btn" data-mode="short">Short Rule</button>
+        </div>
+
+        <div class="toolbar-spacer"></div>
+        <label class="search-shell" id="search-shell" aria-label="Search prayers">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.65" y1="16.65" x2="21" y2="21"></line></svg>
+          <input id="search-input" type="search" placeholder="Search prayers" autocomplete="off" inputmode="search" />
+        </label>
+        <button class="tool-btn" id="today-btn" type="button">Today</button>
+        <button class="tool-btn icon" id="font-down-btn" type="button" aria-label="Decrease text size">A−</button>
+        <button class="tool-btn icon" id="font-up-btn" type="button" aria-label="Increase text size">A+</button>
+        <button class="tool-btn icon" id="focus-btn" type="button" aria-label="Toggle focus mode">⛶</button>
+      </header>
+
+      <div class="content-scroll" id="content-area">
+        <!-- Prayers render here -->
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <button class="focus-exit" id="focus-exit-btn" type="button" aria-label="Exit focus mode">Exit Focus</button>
+  <button class="scroll-top" id="scroll-top-btn" type="button" aria-label="Scroll to top">Top</button>
+
+  <!-- APP STATE & LOGIC -->
+  <script>
+    const PDF_TEXT = {
+      "The Typical Beginning": "<p>In the name of the Father, and of the Son, and of the Holy Spirit. Amen.</p><p>Glory to You, our God, glory to You.</p><p>O Heavenly King, Comforter, Spirit of Truth, who are everywhere present and fill all things, Treasury of blessings and Giver of life: come and abide in us, cleanse us from every impurity, and save our souls, O Good One.</p><p>Holy God, Holy Mighty, Holy Immortal, have mercy on us.<br>Holy God, Holy Mighty, Holy Immortal, have mercy on us.<br>Holy God, Holy Mighty, Holy Immortal, have mercy on us.</p><p>Glory to the Father, and to the Son, and to the Holy Spirit, now and ever and unto ages of ages. Amen.</p><p>All-holy Trinity, have mercy on us. Lord, cleanse us from our sins. Master, pardon our transgressions. Holy One, visit and heal our infirmities, for Your name's sake.</p><p>Lord, have mercy. Lord, have mercy. Lord, have mercy.</p><p>Glory to the Father, and to the Son, and to the Holy Spirit, now and ever and unto ages of ages. Amen.</p><p>Our Father, who are in heaven, hallowed be Your name. Your kingdom come. Your will be done on earth as it is in heaven. Give us this day our daily bread, and forgive us our trespasses, as we forgive those who trespass against us. And lead us not into temptation, but deliver us from evil.</p><p>Lord, have mercy. Lord, have mercy. Lord, have mercy.</p><p>Come, let us worship God our King.<br>Come, let us worship and fall down before Christ, our King and our God.<br>Come, let us worship and fall down before Christ Himself, our King and our God.</p>",
+      "Prayer of St. Macarius the Great": "<p>O God, cleanse me, a sinner, for I have done nothing good before You. Deliver me from the evil one, and may Your will be done in me, so that without condemnation I may open my unworthy lips and praise Your holy name: of the Father, and of the Son, and of the Holy Spirit, now and ever and unto ages of ages. Amen.</p>",
+      "Morning Prayer of St. Macarius the Great": "<p>Having risen from sleep, I run to You, O Master who loves mankind, and by Your loving-kindness I strive to do Your work. I pray to You: help me at all times and in all things. Deliver me from every evil thing of this world and from every impulse of the devil. Save me, and lead me into Your eternal kingdom.</p><p>For You are my Creator, the Provider and Giver of every good thing. In You is all my hope, and to You I send up glory, now and ever and unto ages of ages. Amen.</p>",
+      "Morning Prayer of St. Basil the Great": "<p>O Lord Almighty, God of hosts and of all flesh, who dwell on high and look down on the humble, who search the heart and inward parts, and clearly know the secrets of all people; eternal and everlasting Light, in whom there is no change or shadow of turning: receive our prayers at this present hour.</p><p>Trusting in the abundance of Your mercy, we offer them to You from our defiled lips. Forgive us our sins, whether committed in deed, word, or thought, knowingly or unknowingly. Cleanse us from every stain of flesh and spirit.</p><p>Grant that we may pass through the whole night of this present life with watchful heart and sober thought, awaiting the coming of the bright and manifest day of Your only-begotten Son, our Lord and God and Savior Jesus Christ, when the Judge of all shall come in glory to render to each according to their works.</p><p>May we not be found fallen and idle, but awake and active in His commandments, ready to enter with Him into the joy and divine bridal chamber of His glory, where the voice of those who feast is unceasing, and the gladness of those who behold the beauty of Your face is beyond words.</p><p>For You are the true Light who enlightens and sanctifies all things, and all creation praises You unto ages of ages. Amen.</p>",
+      "Prayer of the Optina Elders": "<p>O Lord, grant that I may meet all that this day brings with peace of soul. Grant me to surrender myself completely to Your holy will.</p><p>In every hour of this day, instruct and guide me in all things. Whatever news I may receive during this day, teach me to accept it with a calm soul and the firm conviction that all is subject to Your holy will.</p><p>Direct my thoughts and feelings in all my words and actions. In all unexpected events, do not let me forget that all things are sent by You.</p><p>Teach me to act sincerely and wisely toward everyone, disturbing and grieving no one. Give me strength to endure the fatigue of this coming day and all that it shall bring.</p><p>Guide my will, and teach me to pray, to believe, to hope, to be patient, to forgive, and to love. Amen.</p>",
+      "Petitions of St. John Chrysostom": "<p>O Lord, deprive me not of Your heavenly blessings.<br>O Lord, deliver me from eternal torment.<br>O Lord, if I have sinned in mind, thought, word, or deed, forgive me.<br>O Lord, deliver me from all ignorance, forgetfulness, faint-heartedness, and stony insensibility.<br>O Lord, deliver me from every temptation.<br>O Lord, enlighten my heart, darkened by evil desire.<br>O Lord, as a human being I have sinned, but as the compassionate God, have mercy on me.<br>O Lord, send Your grace to help me, that I may glorify Your holy name.<br>O Lord Jesus Christ, write me, Your servant, in the book of life, and grant me a good end.<br>O Lord my God, though I have done nothing good before You, grant me by Your grace to make a good beginning.<br>O Lord, sprinkle into my heart the dew of Your grace.<br>O Lord of heaven and earth, remember me, Your sinful, shameful, and unclean servant, in Your kingdom. Amen.</p><p>O Lord, receive me in repentance.<br>O Lord, do not abandon me.<br>O Lord, lead me not into misfortune.<br>O Lord, give me good thoughts.<br>O Lord, give me tears, remembrance of death, and compunction.<br>O Lord, give me the thought of confessing my sins.<br>O Lord, give me humility, chastity, and obedience.<br>O Lord, give me patience, courage, and meekness.<br>O Lord, plant in me the root of good things: Your fear in my heart.<br>O Lord, make me worthy to love You with all my soul and mind, and to do Your will in all things.<br>O Lord, protect me from evil people, demons, passions, and every improper thing.<br>O Lord, You know that You do as You will; may Your will be done also in me, a sinner, for blessed are You unto ages. Amen.</p>",
+      "Prayer to the Most Holy Theotokos": "<p>Most Holy Theotokos, save us.</p><p>My most holy Lady Theotokos, by your holy and all-powerful prayers, drive away from me, your humble and unworthy servant, despondency, forgetfulness, ignorance, negligence, and every impure, evil, and blasphemous thought.</p><p>Extinguish the flame of my passions, for I am poor and miserable. Deliver me from many cruel memories and imaginings, and free me from every evil action.</p><p>For you are blessed by all generations, and your most honorable name is glorified unto ages of ages. Amen.</p>",
+      "Prayer to the Guardian Angel": "<p>Holy Angel, appointed by God to guard my poor soul and passionate life, do not abandon me, a sinner, and do not depart from me because of my lack of self-control.</p><p>Give no place to the evil one to rule over me by the violence of this mortal body. Strengthen my weak and feeble hand, and guide me on the path of salvation.</p><p>Holy Angel of God, guardian and protector of my poor soul and body, forgive me for all the ways I have grieved you all the days of my life. Protect me during this day, and preserve me from every temptation of the enemy, that I may not anger God by any sin.</p><p>Pray for me to the Lord, that He may establish me in His fear and make me worthy of His goodness. Amen.</p>",
+      "Evening Prayer of St. Macarius the Great": "<p>O eternal God and King of every creature, who have enabled me to reach this hour: forgive the sins I have committed this day in deed, word, and thought.</p><p>Cleanse, O Lord, my humble soul from every defilement of flesh and spirit. Grant me, O Lord, to pass through the sleep of this night in peace, so that when I rise from my humble bed I may please Your most holy name all the days of my life, and trample down the bodily and bodiless enemies who fight against me.</p><p>Deliver me, O Lord, from vain thoughts that defile me and from evil desires. For Yours is the kingdom, and the power, and the glory: of the Father, and of the Son, and of the Holy Spirit, now and ever and unto ages of ages. Amen.</p>",
+      "Evening Prayer of St. Antiochus": "<p>O Almighty Word of the Father, Jesus Christ, who are Yourself perfect: because of Your great mercy, never depart from me, Your servant, but always remain in me.</p><p>O Jesus, good Shepherd of Your sheep, do not deliver me to the rebellion of the serpent, and do not leave me to the desire of Satan, for the seed of corruption is in me.</p><p>O Lord God, worshiped King, holy Jesus Christ, guard me as I sleep by the unfading light, Your Holy Spirit, by whom You sanctified Your disciples.</p><p>O Lord, grant me, Your unworthy servant, salvation on my bed. Enlighten my mind with the light of understanding of Your holy Gospel; my soul with the love of Your Cross; my heart with the purity of Your word; my body with Your passionless Passion.</p><p>Preserve my thoughts in Your humility, and raise me at the proper time to glorify You. For You are greatly glorified, together with Your Father without beginning and Your most holy, good, and life-giving Spirit, now and ever and unto ages of ages. Amen.</p>",
+      "Evening Prayer of St. John of Damascus": "<p>O Master who loves mankind, is this bed to be my coffin? Or will You again enlighten my miserable soul with the day?</p><p>Behold, the coffin lies before me; behold, death stands before me. I fear Your judgment, O Lord, and the endless torment, yet I do not cease from doing evil.</p><p>I always anger You, my Lord and God, and Your most pure Mother, and all the heavenly powers, and my holy guardian angel.</p><p>I know, O Lord, that I am unworthy of Your love for mankind, but worthy of every condemnation and torment.</p><p>Yet, O Lord, whether I want it or not, save me. If You save the righteous, that is nothing great; and if You have mercy on the pure, that is nothing wonderful, for they are worthy of Your mercy.</p><p>But show the wonder of Your mercy on me, a sinner. In this reveal Your love for mankind, so that my wickedness may not overcome Your unspeakable goodness and mercy. Order my life as You will. Amen.</p>",
+      "Evening Prayer of St. Basil the Great": "<p>Blessed are You, O Lord Almighty, who have illumined the day with sunlight and brightened the night with rays of fire; who have granted us to pass the length of the day and to approach the beginning of the night.</p><p>Hear our prayer and the prayer of all Your people. Forgive us all our voluntary and involuntary sins. Accept our evening prayers and send down the multitude of Your mercy and compassion upon Your inheritance.</p><p>Surround us with Your holy angels. Arm us with the weapons of Your righteousness. Guard us by Your truth. Preserve us by Your power. Deliver us from every assault and every plot of the adversary.</p><p>Grant that this evening and the coming night, and all the days of our life, may be perfect, holy, peaceful, sinless, without stumbling, and without vain imaginings, through the prayers of the holy Theotokos and of all the saints who have pleased You from the beginning of time. Amen.</p>",
+      "Prayer to the Honorable and Life-giving Cross": "<p>Let God arise, and let His enemies be scattered; let those who hate Him flee from before His face.</p><p>As smoke vanishes, so let them vanish; as wax melts before the fire, so let demons perish before those who love God and sign themselves with the sign of the Cross, saying with joy:</p><p>Rejoice, most precious and life-giving Cross of the Lord, driving away demons by the power of our Lord Jesus Christ, who was crucified on you, who descended into hades and trampled down the power of the devil, and who gave us His precious Cross for the driving away of every enemy.</p><p>O most precious and life-giving Cross of the Lord, help me with the holy Lady Theotokos and all the saints unto ages. Amen.</p>",
+      "Prayer of St. Ephraim the Syrian": "<p>O Lord and Master of my life, take from me the spirit of sloth, despair, lust of power, and idle talk.</p><p>But give rather the spirit of chastity, humility, patience, and love to Your servant.</p><p>Yes, O Lord and King, grant me to see my own transgressions and not to judge my brother, for blessed are You unto ages of ages. Amen.</p>",
+      "Prayer for the Departed": "<p>Remember, O Lord, the souls of Your departed servants, my parents, relatives, benefactors, and all Orthodox Christians who have fallen asleep in hope of the resurrection and eternal life.</p><p>Forgive them every sin, voluntary and involuntary, committed in word, deed, or thought. Place them in a place of light, a place of refreshment, a place of repose, from which sickness, sorrow, and sighing have fled away.</p><p>Grant them rest where the light of Your countenance watches over them, and make them worthy of Your heavenly kingdom. For You are the resurrection, the life, and the repose of Your departed servants, O Christ our God, and to You we send up glory, with Your Father without beginning and Your all-holy, good, and life-giving Spirit, now and ever and unto ages of ages. Amen.</p>",
+      "Commemoration of the Living": "<p>Remember, O Lord Jesus Christ our God, Your mercies and compassions which are from all eternity. For our sake You became man and willingly endured crucifixion and death for the salvation of those who rightly believe in You.</p><p>Remember Your holy, catholic, and apostolic Church. Confirm, strengthen, and increase her; keep her in peace and preserve her unconquered forever.</p><p>Remember, O Lord, our bishops, priests, deacons, monastics, parents, relatives, teachers, benefactors, friends, and all Orthodox Christians. Grant them health, salvation, visitation, pardon, and remission of sins.</p><p>Remember, O Lord, those who hate us and those who love us, those who are kind to us and those who ask us to pray for them, unworthy though we are. Have mercy on them all according to Your great mercy.</p>",
+      "Final Bedtime Prayer": "<p>Into Your hands, O Lord Jesus Christ my God, I commend my spirit. Bless me, have mercy on me, and grant me eternal life. Amen.</p>",
+      "Common Closing": "<p>It is truly right to bless you, O Theotokos, ever-blessed and most pure, and the Mother of our God. More honorable than the cherubim and more glorious beyond compare than the seraphim, without corruption you gave birth to God the Word; true Theotokos, we magnify you.</p><p>Glory to the Father, and to the Son, and to the Holy Spirit, now and ever and unto ages of ages. Amen.</p><p>Lord, have mercy. Lord, have mercy. Lord, have mercy.</p><p>Through the prayers of our holy fathers, Lord Jesus Christ our God, have mercy on us and save us. Amen.</p>",
+      "Prayer Before Holy Communion": "<p>I believe, O Lord, and I confess that You are truly the Christ, the Son of the living God, who came into the world to save sinners, of whom I am first.</p><p>I believe also that this is truly Your most pure Body, and that this is truly Your precious Blood. Therefore I pray to You: have mercy on me and forgive my transgressions, voluntary and involuntary, in word and deed, known and unknown.</p><p>Make me worthy, without condemnation, to partake of Your most pure Mysteries, for the remission of sins and unto life everlasting. Amen.</p><p>Of Your mystical supper, O Son of God, receive me today as a communicant; for I will not speak of Your mystery to Your enemies, nor will I give You a kiss as did Judas, but like the thief I confess You: remember me, O Lord, in Your kingdom.</p><p>May the communion of Your holy Mysteries be neither to my judgment nor condemnation, O Lord, but to the healing of soul and body. Amen.</p>",
+      "The Jesus Prayer": "<p>Lord Jesus Christ, Son of God, have mercy on me, a sinner.</p><p><em>Repeat quietly and attentively, with humility and peace.</em></p>",
+      "Prayer of the Publican": "<p>God, be merciful to me, a sinner.</p><p>O Lord, cleanse me and save me by Your compassion, for I have no other hope than Your mercy.</p>",
+      "The Nicene Creed": "<p>I believe in one God, the Father Almighty, Maker of heaven and earth, and of all things visible and invisible.</p><p>And in one Lord Jesus Christ, the Son of God, the Only-begotten, begotten of the Father before all ages: Light of Light, true God of true God, begotten, not made, of one essence with the Father, by whom all things were made.</p><p>Who for us and for our salvation came down from heaven, and was incarnate of the Holy Spirit and the Virgin Mary, and became man.</p><p>He was crucified for us under Pontius Pilate, suffered, and was buried; and He rose again on the third day according to the Scriptures.</p><p>He ascended into heaven and sits at the right hand of the Father; and He shall come again with glory to judge the living and the dead, whose kingdom shall have no end.</p><p>And in the Holy Spirit, the Lord, the Giver of life, who proceeds from the Father, who with the Father and the Son together is worshiped and glorified, who spoke by the prophets.</p><p>In one, holy, catholic, and apostolic Church. I acknowledge one baptism for the remission of sins. I look for the resurrection of the dead and the life of the age to come. Amen.</p>",
+      "Psalm 50": "<p>Read Psalm 50 from your Orthodox Psalter or parish prayer book.</p>",
+      "Psalm 90": "<p>Read Psalm 90 from your Orthodox Psalter or parish prayer book.</p>",
+      "Psalm 142": "<p>Read Psalm 142 from your Orthodox Psalter or parish prayer book.</p>",
+      "Prayer Before Meals": "<p>Christ our God, bless the food and drink before us, and bless those who prepared them. Feed the hungry, comfort the lonely, and make us thankful for every gift that comes from You.</p><p>For You are holy, always, now and ever and unto ages of ages. Amen.</p>",
+      "Prayer After Meals": "<p>We thank You, O Christ our God, for satisfying us with Your earthly gifts. Do not deprive us of Your heavenly kingdom, but as You came among Your disciples and gave them peace, come also among us and save us.</p><p>Glory to the Father, and to the Son, and to the Holy Spirit, now and ever and unto ages of ages. Amen.</p>",
+      "Prayer Before Study": "<p>O Lord Jesus Christ, the true Light who enlightens every person, open the eyes of my mind and make me attentive to what is good and true.</p><p>Bless my study, strengthen my memory, guide my understanding, and let all knowledge lead me toward humility, gratitude, and love for You and for my neighbor. Amen.</p>",
+      "Prayer Before Work": "<p>O Lord, direct my hands, my mind, and my heart in the work before me. Let me begin with humility, continue with patience, and finish with thanksgiving.</p><p>Keep me from carelessness, pride, and distraction, and bless this work for the good of others and for Your glory. Amen.</p>",
+      "Prayer After Work": "<p>Glory to You, O Lord, for every good thing accomplished by Your help. Forgive what was done poorly, heal what was done in haste, and complete what is lacking by Your grace.</p><p>Receive this work as a small offering, and teach me to serve You faithfully in all things. Amen.</p>",
+      "Prayer Before Travel": "<p>O Lord Jesus Christ our God, who traveled with Luke and Cleopas and made their hearts burn with Your presence, accompany me on this journey.</p><p>Guide my steps, protect me from danger, preserve all who travel, and bring me safely to my destination in peace. Amen.</p>",
+      "Prayer for the Sick": "<p>O Lord our God, Physician of souls and bodies, visit Your servant who is sick and grant healing according to Your will.</p><p>Ease pain, strengthen hope, guide the hands of caregivers, and give patience, courage, and peace. Through the prayers of the Theotokos and all the saints, have mercy and save us. Amen.</p>",
+      "Prayer for Enemies": "<p>O Lord Jesus Christ, who prayed for those who crucified You, soften my heart toward those who hurt me.</p><p>Bless them, forgive them, heal what is wounded between us, and do not let bitterness take root in me. Teach me to seek peace without pride, and to entrust justice and mercy to You. Amen.</p>",
+      "Prayer for Parents and Family": "<p>O Lord, bless my parents, family, friends, and all who have shown me love. Guard them in peace, strengthen them in every good work, and draw them closer to You.</p><p>Forgive our failings toward one another, heal divisions, and make our home a place of patience, gratitude, and prayer. Amen.</p>",
+      "Prayer for Children": "<p>O Lord Jesus Christ, who blessed the children and said that the kingdom belongs to such as these, protect the children entrusted to our care.</p><p>Keep them safe in body and soul, guide their hearts toward what is holy, and surround them with wise, gentle, and faithful love. Amen.</p>",
+      "Prayer in Time of Trouble": "<p>O Lord, when my heart is troubled and my thoughts are scattered, be near to me. Teach me to breathe, to pray, and to trust Your providence.</p><p>Do not let fear rule me. Give me courage to do the next right thing, patience to endure what cannot yet change, and hope in Your mercy. Amen.</p>",
+      "Prayer for Peace": "<p>O Christ our God, You are our peace. Calm the violence of the world, the anger of nations, and the unrest within our own hearts.</p><p>Guide leaders toward justice, protect the innocent, comfort the suffering, and make us instruments of Your mercy. Amen.</p>",
+      "Prayer of St. Philaret of Moscow": "<p>O Lord, I do not know what to ask of You. You alone know what I need. You love me more than I know how to love myself.</p><p>Teach me to pray. Pray Yourself in me. I dare not ask for either cross or consolation; I only stand before You. My heart is open to You.</p><p>Do what I do not know how to ask. See and lift me up. In silence and in hope I place myself before You. Amen.</p>",
+      "Prayer of St. Ioannikios": "<p>My hope is the Father, my refuge is the Son, my protection is the Holy Spirit. O Holy Trinity, glory to You.</p>",
+      "Prayer to St. Nicholas": "<p>O holy Father Nicholas, shepherd and teacher, speedy helper and compassionate intercessor, pray to Christ God for us.</p><p>Ask that we may be delivered from danger, greed, coldness of heart, and every storm of soul and body; and that we may learn generosity, courage, and mercy. Amen.</p>",
+      "Prayer to St. John the Baptist": "<p>O holy Prophet, Forerunner, and Baptist John, preacher of repentance and friend of the Bridegroom, pray for us to Christ our God.</p><p>Teach us to turn from sin, to make straight the way of the Lord in our hearts, and to bear fruit worthy of repentance. Amen.</p>",
+      "Paschal Troparion": "<p>Christ is risen from the dead, trampling down death by death, and upon those in the tombs bestowing life.</p>",
+      "Christmas Kontakion": "<p>Today the Virgin gives birth to the Transcendent One, and the earth offers a cave to the Unapproachable. Angels with shepherds glorify Him; wise men journey with a star. For our sake the eternal God is born as a little child.</p>",
+      "Thanksgiving After Holy Communion": "<p>I thank You, O Lord my God, for not rejecting me, a sinner, but making me worthy to receive Your holy gifts.</p><p>Let this communion be for the healing of soul and body, for the enlightenment of my heart, for the strengthening of faith, for love unfeigned, for the fullness of wisdom, and for life everlasting. Amen.</p>",
+      "Prayer to the Theotokos After Communion": "<p>Most Holy Lady Theotokos, light of my darkened soul and hope of the hopeless, receive my thanksgiving.</p><p>Guard me beneath your protection, preserve me from temptation, and help me keep the grace I have received, that I may glorify your Son and our God. Amen.</p>",
+      "Brief Intercessions": "<p>Lord, have mercy on Your world.</p><p>Remember Your Church, our bishops, priests, deacons, monastics, and all Your faithful people.</p><p>Remember the suffering, the hungry, the imprisoned, the lonely, the grieving, and those who have no one to pray for them.</p><p>Remember our families, friends, benefactors, enemies, and all who have asked for our prayers.</p><p>Remember the departed, and grant them rest where the light of Your face shines.</p><p>For You are good and love mankind. Amen.</p>"
+};
+    const PRAYER_META = {
+      "The Typical Beginning": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Common Closing": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "The Jesus Prayer": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Prayer of the Publican": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "The Nicene Creed": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Psalm 50": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Psalm 90": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Psalm 142": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Brief Intercessions": {
+            "category": "Core Orthodox Prayers",
+            "tags": [
+                  "core",
+                  "daily",
+                  "foundation"
+            ]
+      },
+      "Prayer of St. Macarius the Great": {
+            "category": "Morning & Daily Rule",
+            "tags": [
+                  "morning",
+                  "daily",
+                  "saints"
+            ]
+      },
+      "Morning Prayer of St. Macarius the Great": {
+            "category": "Morning & Daily Rule",
+            "tags": [
+                  "morning",
+                  "daily",
+                  "saints"
+            ]
+      },
+      "Morning Prayer of St. Basil the Great": {
+            "category": "Morning & Daily Rule",
+            "tags": [
+                  "morning",
+                  "daily",
+                  "saints"
+            ]
+      },
+      "Prayer of the Optina Elders": {
+            "category": "Morning & Daily Rule",
+            "tags": [
+                  "morning",
+                  "daily",
+                  "saints"
+            ]
+      },
+      "Petitions of St. John Chrysostom": {
+            "category": "Morning & Daily Rule",
+            "tags": [
+                  "morning",
+                  "daily",
+                  "saints"
+            ]
+      },
+      "Evening Prayer of St. Macarius the Great": {
+            "category": "Evening & Bedtime",
+            "tags": [
+                  "evening",
+                  "bedtime",
+                  "protection"
+            ]
+      },
+      "Evening Prayer of St. Antiochus": {
+            "category": "Evening & Bedtime",
+            "tags": [
+                  "evening",
+                  "bedtime",
+                  "protection"
+            ]
+      },
+      "Evening Prayer of St. John of Damascus": {
+            "category": "Evening & Bedtime",
+            "tags": [
+                  "evening",
+                  "bedtime",
+                  "protection"
+            ]
+      },
+      "Evening Prayer of St. Basil the Great": {
+            "category": "Evening & Bedtime",
+            "tags": [
+                  "evening",
+                  "bedtime",
+                  "protection"
+            ]
+      },
+      "Final Bedtime Prayer": {
+            "category": "Evening & Bedtime",
+            "tags": [
+                  "evening",
+                  "bedtime",
+                  "protection"
+            ]
+      },
+      "Prayer to the Honorable and Life-giving Cross": {
+            "category": "Evening & Bedtime",
+            "tags": [
+                  "evening",
+                  "bedtime",
+                  "protection"
+            ]
+      },
+      "Prayer to the Most Holy Theotokos": {
+            "category": "Theotokos, Angels & Saints",
+            "tags": [
+                  "intercession",
+                  "saints"
+            ]
+      },
+      "Prayer to the Guardian Angel": {
+            "category": "Theotokos, Angels & Saints",
+            "tags": [
+                  "intercession",
+                  "saints"
+            ]
+      },
+      "Prayer to St. Nicholas": {
+            "category": "Theotokos, Angels & Saints",
+            "tags": [
+                  "intercession",
+                  "saints"
+            ]
+      },
+      "Prayer to St. John the Baptist": {
+            "category": "Theotokos, Angels & Saints",
+            "tags": [
+                  "intercession",
+                  "saints"
+            ]
+      },
+      "Prayer Before Meals": {
+            "category": "Everyday Occasions",
+            "tags": [
+                  "occasions",
+                  "home",
+                  "work",
+                  "travel",
+                  "study"
+            ]
+      },
+      "Prayer After Meals": {
+            "category": "Everyday Occasions",
+            "tags": [
+                  "occasions",
+                  "home",
+                  "work",
+                  "travel",
+                  "study"
+            ]
+      },
+      "Prayer Before Study": {
+            "category": "Everyday Occasions",
+            "tags": [
+                  "occasions",
+                  "home",
+                  "work",
+                  "travel",
+                  "study"
+            ]
+      },
+      "Prayer Before Work": {
+            "category": "Everyday Occasions",
+            "tags": [
+                  "occasions",
+                  "home",
+                  "work",
+                  "travel",
+                  "study"
+            ]
+      },
+      "Prayer After Work": {
+            "category": "Everyday Occasions",
+            "tags": [
+                  "occasions",
+                  "home",
+                  "work",
+                  "travel",
+                  "study"
+            ]
+      },
+      "Prayer Before Travel": {
+            "category": "Everyday Occasions",
+            "tags": [
+                  "occasions",
+                  "home",
+                  "work",
+                  "travel",
+                  "study"
+            ]
+      },
+      "Prayer for the Sick": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer for the Departed": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Commemoration of the Living": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer for Enemies": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer for Parents and Family": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer for Children": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer in Time of Trouble": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer for Peace": {
+            "category": "Intercessions & Needs",
+            "tags": [
+                  "intercession",
+                  "sick",
+                  "departed",
+                  "peace",
+                  "family"
+            ]
+      },
+      "Prayer of St. Ephraim the Syrian": {
+            "category": "Seasonal & Saints",
+            "tags": [
+                  "lent",
+                  "pascha",
+                  "nativity",
+                  "saints"
+            ]
+      },
+      "Prayer of St. Philaret of Moscow": {
+            "category": "Seasonal & Saints",
+            "tags": [
+                  "lent",
+                  "pascha",
+                  "nativity",
+                  "saints"
+            ]
+      },
+      "Prayer of St. Ioannikios": {
+            "category": "Seasonal & Saints",
+            "tags": [
+                  "lent",
+                  "pascha",
+                  "nativity",
+                  "saints"
+            ]
+      },
+      "Paschal Troparion": {
+            "category": "Seasonal & Saints",
+            "tags": [
+                  "lent",
+                  "pascha",
+                  "nativity",
+                  "saints"
+            ]
+      },
+      "Christmas Kontakion": {
+            "category": "Seasonal & Saints",
+            "tags": [
+                  "lent",
+                  "pascha",
+                  "nativity",
+                  "saints"
+            ]
+      },
+      "Prayer Before Holy Communion": {
+            "category": "Holy Communion",
+            "tags": [
+                  "communion",
+                  "eucharist"
+            ]
+      },
+      "Thanksgiving After Holy Communion": {
+            "category": "Holy Communion",
+            "tags": [
+                  "communion",
+                  "eucharist"
+            ]
+      },
+      "Prayer to the Theotokos After Communion": {
+            "category": "Holy Communion",
+            "tags": [
+                  "communion",
+                  "eucharist"
+            ]
+      }
+};
+
+    const TAG_OVERRIDES = {
+      "Prayer Before Meals": ["meals", "food", "thanksgiving"],
+      "Prayer After Meals": ["meals", "food", "thanksgiving"],
+      "Prayer Before Study": ["study", "school", "learning"],
+      "Prayer Before Work": ["work", "labor", "vocation"],
+      "Prayer After Work": ["work", "thanksgiving", "labor"],
+      "Prayer Before Travel": ["travel", "journey", "safety"],
+      "Prayer for the Sick": ["sick", "healing", "health"],
+      "Prayer for the Departed": ["departed", "dead", "repose"],
+      "Commemoration of the Living": ["living", "intercession", "church"],
+      "Prayer for Enemies": ["enemies", "forgiveness", "peace"],
+      "Prayer for Parents and Family": ["family", "parents", "home"],
+      "Prayer for Children": ["children", "family", "protection"],
+      "Prayer in Time of Trouble": ["trouble", "anxiety", "fear", "help"],
+      "Prayer for Peace": ["peace", "world", "nations"],
+      "Prayer of St. Ephraim the Syrian": ["lent", "repentance", "saints"],
+      "Prayer of St. Philaret of Moscow": ["saints", "surrender", "will of god"],
+      "Prayer of St. Ioannikios": ["trinity", "saints"],
+      "Paschal Troparion": ["pascha", "easter", "resurrection"],
+      "Christmas Kontakion": ["nativity", "christmas", "incarnation"]
+    };
+
+    const DAY_STRUCTURES = {
+      "Monday": {
+            "Morning": {
+                  "theme": "Angels, protection, watchfulness",
+                  "psalms": "Psalm 90 • Psalm 102",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "Psalm 90",
+                        "The Nicene Creed",
+                        "Morning Prayer of St. Macarius the Great",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Troparion to the Bodiless Powers",
+                              "text": "<p>Commanders of the heavenly hosts, we who are unworthy beseech you: by your prayers surround us beneath the wings of your immaterial glory, and faithfully preserve us who fall down and cry to you: deliver us from dangers, for you are the leaders of the powers above.</p>"
+                        },
+                        {
+                              "title": "Kontakion to the Bodiless Powers",
+                              "text": "<p>Supreme leaders of the armies of God and ministers of divine glory, princes of the bodiless angels and guides of humankind, ask for us what is good and great mercy, as supreme leaders of the bodiless hosts.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "Protection through the night",
+                  "psalms": "Psalm 4 • Psalm 90",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. Antiochus",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ]
+            }
+      },
+      "Tuesday": {
+            "Morning": {
+                  "theme": "St. John the Baptist, repentance",
+                  "psalms": "Psalm 50 • Psalm 62",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "The Nicene Creed",
+                        "Morning Prayer of St. Basil the Great",
+                        "Prayer of St. Ephraim the Syrian",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Troparion to St. John the Baptist",
+                              "text": "<p>The memory of the righteous is celebrated with hymns of praise, but the Lord's testimony is sufficient for you, O Forerunner. You were shown to be more honorable than the prophets, for you were counted worthy to baptize in the streams the One whom you proclaimed. Having suffered for the truth with joy, you announced even to those in hades the good news that God has appeared in the flesh, taking away the sin of the world and granting us great mercy.</p>"
+                        },
+                        {
+                              "title": "Kontakion to St. John the Baptist",
+                              "text": "<p>O Prophet of God and Forerunner of grace, having obtained your head from the earth as a most sacred rose, we always receive healings; for still, as of old, you preach repentance in the world.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "Humility, confession of sins",
+                  "psalms": "Psalm 6 • Psalm 129",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. Antiochus",
+                        "Prayer of St. Ephraim the Syrian",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ]
+            }
+      },
+      "Wednesday": {
+            "Morning": {
+                  "theme": "The Cross, betrayal, repentance",
+                  "psalms": "Psalm 50 • Psalm 142",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "Psalm 90",
+                        "The Nicene Creed",
+                        "Morning Prayer of St. Macarius the Great",
+                        "Prayer to the Honorable and Life-giving Cross",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Troparion to the Cross",
+                              "text": "<p>O Lord, save Your people and bless Your inheritance. Grant victory to Orthodox Christians over their adversaries, and by the power of Your Cross preserve Your commonwealth.</p>"
+                        },
+                        {
+                              "title": "Kontakion to the Cross",
+                              "text": "<p>As You were voluntarily lifted up upon the Cross for our sake, grant Your mercies to those who are called by Your name, O Christ God. Make all Orthodox Christians glad by Your power, granting them victory over their adversaries, and giving them Your invincible trophy, the weapon of peace.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "The Cross, forgiveness, protection",
+                  "psalms": "Psalm 69 • Psalm 22",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. John of Damascus",
+                        "Prayer to the Honorable and Life-giving Cross",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ]
+            }
+      },
+      "Thursday": {
+            "Morning": {
+                  "theme": "Apostles, St. Nicholas, service",
+                  "psalms": "Psalm 18 • Psalm 33",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "The Nicene Creed",
+                        "Morning Prayer of St. Basil the Great",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Troparion to the Holy Apostles",
+                              "text": "<p>Holy Apostles, intercede with the merciful God, that He may grant our souls forgiveness of sins.</p>"
+                        },
+                        {
+                              "title": "Troparion to St. Nicholas",
+                              "text": "<p>The truth of things revealed you to your flock as a rule of faith, an image of meekness, and a teacher of self-control. Therefore you gained the heights through humility and riches through poverty. Father and hierarch Nicholas, intercede with Christ God that our souls may be saved.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "Thanksgiving for the day, mercy",
+                  "psalms": "Psalm 103 • Psalm 140",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. Basil the Great",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Commemoration of the Living",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ]
+            }
+      },
+      "Friday": {
+            "Morning": {
+                  "theme": "The Passion of Christ, the Cross",
+                  "psalms": "Psalm 21 • Psalm 50",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "Psalm 90",
+                        "The Nicene Creed",
+                        "Prayer of St. Ephraim the Syrian",
+                        "Prayer to the Honorable and Life-giving Cross",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Troparion to the Cross",
+                              "text": "<p>O Lord, save Your people and bless Your inheritance. Grant victory to Orthodox Christians over their adversaries, and by the power of Your Cross preserve Your commonwealth.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "Compunction, mercy, repentance",
+                  "psalms": "Psalm 37 • Psalm 142",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. John of Damascus",
+                        "Prayer of St. Ephraim the Syrian",
+                        "Prayer to the Honorable and Life-giving Cross",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ]
+            }
+      },
+      "Saturday": {
+            "Morning": {
+                  "theme": "The departed, all saints, Sabbath rest",
+                  "psalms": "Psalm 15 • Psalm 102",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "The Nicene Creed",
+                        "Morning Prayer of St. Macarius the Great",
+                        "Prayer for the Departed",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Troparion for the Departed",
+                              "text": "<p>With the spirits of the righteous made perfect, give rest, O Savior, to the souls of Your servants, keeping them in that blessed life which is with You, O Lover of mankind.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "Preparation for Sunday, peace",
+                  "psalms": "Psalm 4 • Psalm 118",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. Antiochus",
+                        "Evening Prayer of St. John of Damascus",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ],
+                  "special": [
+                        {
+                              "title": "Resurrectional Troparia",
+                              "text": "<p><em>Read the resurrectional troparion in the tone of the week (See Notes & Tones).</em></p>"
+                        }
+                  ]
+            }
+      },
+      "Sunday": {
+            "Morning": {
+                  "theme": "Resurrection, thanksgiving, joy",
+                  "psalms": "Psalm 117 • Psalm 62",
+                  "prayers": [
+                        "Prayer of St. Macarius the Great",
+                        "The Nicene Creed",
+                        "Prayer of the Optina Elders",
+                        "Morning Prayer of St. Basil the Great",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Brief Intercessions"
+                  ],
+                  "special": [
+                        {
+                              "title": "Resurrectional Troparion & Kontakion",
+                              "text": "<p><em>Read the resurrectional troparion and kontakion in the tone of the week.</em><br>Though You descended into the tomb, O Immortal One, You destroyed the power of hades. You rose as victor, O Christ God, proclaiming “Rejoice” to the myrrh-bearing women, granting peace to Your apostles, and bestowing resurrection on the fallen.</p>"
+                        }
+                  ]
+            },
+            "Evening": {
+                  "theme": "Thanksgiving for the Resurrection",
+                  "psalms": "Psalm 103 • Psalm 120",
+                  "prayers": [
+                        "Evening Prayer of St. Macarius the Great",
+                        "Psalm 50",
+                        "Evening Prayer of St. Basil the Great",
+                        "Prayer of the Optina Elders",
+                        "Petitions of St. John Chrysostom",
+                        "Prayer to the Most Holy Theotokos",
+                        "Prayer to the Guardian Angel",
+                        "Final Bedtime Prayer",
+                        "Prayer in Time of Trouble"
+                  ]
+            }
+      }
+};
+    const TONES = [
+      {
+            "title": "Tone 1",
+            "text": "<p>When the stone had been sealed by the Jews, and the soldiers were guarding Your most pure body, You rose on the third day, O Savior, granting life to the world. Therefore the powers of heaven cried to You, O Giver of life: glory to Your resurrection, O Christ; glory to Your kingdom; glory to Your dispensation, O only Lover of mankind.</p>"
+      },
+      {
+            "title": "Tone 2",
+            "text": "<p>When You descended to death, O immortal Life, then You slew hades with the lightning of Your divinity. And when You raised the dead from the depths, all the powers of heaven cried out: O Giver of life, Christ our God, glory to You.</p>"
+      },
+      {
+            "title": "Tone 3",
+            "text": "<p>Let the heavens rejoice; let the earth be glad. For the Lord has shown strength with His arm; He has trampled down death by death. He has become the firstborn of the dead. He has delivered us from the belly of hades and granted the world great mercy.</p>"
+      },
+      {
+            "title": "Tone 4",
+            "text": "<p>When the women disciples of the Lord learned from the angel the joyful message of the resurrection and cast away the ancestral condemnation, they told the apostles with gladness: Death is overthrown; Christ God is risen, granting the world great mercy.</p>"
+      },
+      {
+            "title": "Tone 5",
+            "text": "<p>Let us, the faithful, praise and worship the Word, co-eternal with the Father and the Spirit, born of the Virgin for our salvation; for He was pleased to ascend the Cross in the flesh, to endure death, and to raise the dead by His glorious resurrection.</p>"
+      },
+      {
+            "title": "Tone 6",
+            "text": "<p>The angelic powers were at Your tomb; the guards became as dead men. Mary stood by the tomb seeking Your most pure body. You captured hades without being tempted by it. You came to the Virgin, granting life. O Lord who rose from the dead, glory to You.</p>"
+      },
+      {
+            "title": "Tone 7",
+            "text": "<p>You destroyed death by Your Cross. You opened paradise to the thief. You changed the lamentation of the myrrh-bearing women, and commanded Your apostles to proclaim that You are risen, O Christ God, granting the world great mercy.</p>"
+      },
+      {
+            "title": "Tone 8",
+            "text": "<p>You descended from on high, O compassionate One, and accepted three days of burial, that You might free us from suffering. O Lord, our life and resurrection, glory to You.</p>"
+      }
+];
+
+    const ORTHODOX_SOURCE_NOTES = [
+      { name: 'Orthodox Church in America — Before and after Meals', url: 'https://www.oca.org/orthodoxy/prayers/before-and-after-meals' },
+      { name: 'Greek Orthodox Archdiocese — Prayers at Mealtime', url: 'https://www.goarch.org/-/prayers-at-mealtime' },
+      { name: 'Terryville Orthodox Church — A Book of Prayers', url: 'https://www.terryvilleorthodoxchurch.org/files/prayerbook.pdf' }
+    ];
+
+    const dayNames = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const STORAGE = {
+      theme: 'opb.theme',
+      state: 'opb.state.v4',
+      favorites: 'opb.favorites.v3',
+      font: 'opb.fontScale.v3',
+      focus: 'opb.focus.v3',
+      scroll: 'opb.scroll.v4'
+    };
+
+    const savedState = safeJSON(localStorage.getItem(STORAGE.state), null);
+    let currentView = savedState?.currentView || 'day';
+    let selectedDay = savedState?.selectedDay || dayNames[new Date().getDay()];
+    let selectedOffice = savedState?.selectedOffice || (new Date().getHours() < 15 ? 'Morning' : 'Evening');
+    let selectedMode = savedState?.selectedMode || 'full';
+    let openPrayerTitle = savedState?.openPrayerTitle || null;
+    let lastViewBeforePrayer = savedState?.lastViewBeforePrayer || 'library';
+    let searchQuery = '';
+    let isDark = localStorage.getItem('theme') === 'dark' || localStorage.getItem(STORAGE.theme) === 'dark';
+    let fontScale = clamp(Number(localStorage.getItem(STORAGE.font) || 1), 0.86, 1.34);
+    let favorites = new Set(safeJSON(localStorage.getItem(STORAGE.favorites), []));
+    let focusMode = localStorage.getItem(STORAGE.focus) === 'true';
+    let scrollPositions = safeJSON(localStorage.getItem(STORAGE.scroll), {}) || {};
+    let restoreScrollOnNextRender = !!savedState?.scrollKey;
+
+    const scrollContainer = document.querySelector('.main-content');
+    const contentArea = document.getElementById('content-area');
+    const themeBtn = document.getElementById('theme-btn');
+    const sidebar = document.getElementById('sidebar');
+    const appGlass = document.querySelector('.app-glass');
+    const menuBtn = document.getElementById('menu-btn');
+    const closeMenuBtn = document.getElementById('close-menu-btn');
+    const sidebarBackdrop = document.getElementById('sidebar-backdrop');
+    const searchInput = document.getElementById('search-input');
+    const todayBtn = document.getElementById('today-btn');
+    const fontDownBtn = document.getElementById('font-down-btn');
+    const fontUpBtn = document.getElementById('font-up-btn');
+    const focusBtn = document.getElementById('focus-btn');
+    const focusExitBtn = document.getElementById('focus-exit-btn');
+    const progressBar = document.getElementById('reading-progress');
+    const toastEl = document.getElementById('toast');
+    const scrollTopBtn = document.getElementById('scroll-top-btn');
+
+    function safeJSON(raw, fallback) { try { return raw ? JSON.parse(raw) : fallback; } catch { return fallback; } }
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+    function stripHTML(html) {
+      const div = document.createElement('div'); div.innerHTML = html || ''; return div.textContent || div.innerText || '';
+    }
+    function escapeAttr(value) { return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
+    function escapeHTML(value) { return String(value).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    function normalizeText(value) { return stripHTML(value).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+    function getViewKey() {
+      if (openPrayerTitle) return `prayer:${openPrayerTitle}`;
+      if (currentView === 'day') return `day:${selectedDay}:${selectedOffice}:${selectedMode}`;
+      return currentView;
+    }
+
+    function saveScrollPosition() {
+      scrollPositions[getViewKey()] = scrollContainer.scrollTop;
+      localStorage.setItem(STORAGE.scroll, JSON.stringify(scrollPositions));
+    }
+
+    function setSearchValue(value = '') {
+      searchQuery = value;
+      if (searchInput && searchInput.value !== value) searchInput.value = value;
+    }
+
+    function clearSearch() { setSearchValue(''); }
+
+    function saveState() {
+      localStorage.setItem(STORAGE.state, JSON.stringify({ currentView, selectedDay, selectedOffice, selectedMode, openPrayerTitle, lastViewBeforePrayer, scrollKey: getViewKey() }));
+    }
+
+    function saveFavorites() { localStorage.setItem(STORAGE.favorites, JSON.stringify([...favorites])); }
+
+    function showToast(message) {
+      toastEl.textContent = message;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1450);
+    }
+
+    function applyTheme() {
+      if (isDark) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        themeBtn.innerHTML = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+      } else {
+        document.documentElement.removeAttribute('data-theme');
+        themeBtn.innerHTML = '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+      }
+      localStorage.setItem(STORAGE.theme, isDark ? 'dark' : 'light');
+      localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    }
+
+    function applyFontScale() {
+      document.documentElement.style.setProperty('--reader-scale', fontScale.toFixed(2));
+      localStorage.setItem(STORAGE.font, String(fontScale));
+    }
+
+    function applyFocusMode() {
+      document.documentElement.classList.toggle('focus-mode', focusMode);
+      localStorage.setItem(STORAGE.focus, focusMode ? 'true' : 'false');
+      focusBtn?.setAttribute('aria-pressed', focusMode ? 'true' : 'false');
+      if (focusBtn) focusBtn.textContent = focusMode ? 'Exit' : '⛶';
+    }
+
+    function updatePillPosition(containerId, pillId, activeSelector, isHorizontal = false) {
+      const container = document.getElementById(containerId);
+      const pill = document.getElementById(pillId);
+      if (!container || !pill) return;
+      const activeEl = container.querySelector(activeSelector);
+      if (activeEl) {
+        pill.style.opacity = '1';
+        if (isHorizontal) {
+          pill.style.transform = `translateX(${activeEl.offsetLeft - 5}px)`;
+          pill.style.width = `${activeEl.offsetWidth}px`;
+        } else {
+          pill.style.transform = `translateY(${activeEl.offsetTop}px)`;
+        }
+      } else { pill.style.opacity = '0'; }
+    }
+
+    function getPrayerTitles() { return Object.keys(PDF_TEXT); }
+    function getCategory(title) { return PRAYER_META[title]?.category || 'Prayer Library'; }
+    function getTags(title) { return TAG_OVERRIDES[title] || PRAYER_META[title]?.tags || []; }
+    function isPsalmTitle(title) { return /^Psalm\s+\d+/i.test(title); }
+
+    function getCard(title, overrideText = null, options = {}) {
+      const psalmRefOnly = isPsalmTitle(title);
+      const htmlContent = psalmRefOnly
+        ? `<p>Read ${escapeHTML(title)} from your Orthodox Psalter or parish prayer book.</p>`
+        : (overrideText || PDF_TEXT[title] || '');
+      if (!htmlContent) return '';
+      const safeTitle = escapeAttr(title);
+      const isFav = favorites.has(title);
+      const actionsEnabled = options.actions !== false && !psalmRefOnly;
+      const actions = actionsEnabled ? `
+        <div class="card-actions">
+          <button class="card-action favorite-btn ${isFav ? 'favorited' : ''}" data-favorite-title="${safeTitle}" aria-label="${isFav ? 'Remove favorite' : 'Add favorite'}">${isFav ? '★' : '☆'}</button>
+          <button class="card-action copy-btn" data-copy-title="${safeTitle}" aria-label="Copy prayer">Copy</button>
+          <button class="card-action share-btn" data-share-title="${safeTitle}" aria-label="Share prayer">Share</button>
+        </div>` : '';
+      const note = options.note ? `<div class="card-note">${options.note}</div>` : '';
+      return `<article class="prayer-card${psalmRefOnly ? ' psalm-reference-card' : ''}" data-card-title="${safeTitle}">
+        <div class="prayer-card-header"><h3>${escapeHTML(title)}</h3>${actions}</div>
+        <div class="prayer-text split">${htmlContent}</div>
+        ${note}
+      </article>`;
+    }
+
+    function getPsalmCards(psalmString) {
+      const names = (psalmString || '').split('•').map(s => s.trim()).filter(Boolean);
+      return `<section class="psalm-reference"><div class="psalm-reference-label">Appointed Psalm${names.length === 1 ? '' : 's'}</div><div class="psalm-inline-list">${names.map(name => `<span>${escapeHTML(name)}</span>`).join('')}</div><div class="section-note">Read the appointed psalm${names.length === 1 ? '' : 's'} from an Orthodox Psalter or your parish prayer book.</div></section>`;
+    }
+
+    function renderQuickChips() {
+
+      const chips = [
+        ['The Jesus Prayer','Jesus Prayer'],
+        ['Prayer Before Study','Before Study'], ['Prayer Before Travel','Travel'], ['Prayer for the Sick','For the Sick'],
+        ['Prayer for the Departed','Departed'], ['Prayer of St. Ephraim the Syrian','St. Ephraim']
+      ];
+      return `<div class="quick-grid">${chips.map(([title,label]) => `<button class="quick-chip" data-open-prayer="${escapeAttr(title)}">${label}</button>`).join('')}</div>`;
+    }
+
+    function renderDay() {
+      const dayData = DAY_STRUCTURES[selectedDay][selectedOffice];
+      let html = `<div class="page-header"><h1 class="page-title split">${selectedDay} ${selectedOffice}</h1><p class="page-subtitle split">${dayData.theme}</p></div>`;
+      html += renderQuickChips();
+      html += selectedMode === 'full' ? getCard('The Typical Beginning') : `<div class="rubric">Begin with the Typical Beginning.</div>`;
+      html += getPsalmCards(selectedMode === 'short' ? dayData.psalms.split('•')[0].trim() : dayData.psalms);
+      let prayersToRender = selectedMode === 'short' ? [dayData.prayers[0]] : [...dayData.prayers];
+      if (selectedMode === 'short') {
+        if(dayData.prayers.includes('Prayer to the Most Holy Theotokos')) prayersToRender.push('Prayer to the Most Holy Theotokos');
+        if(dayData.prayers.includes('Final Bedtime Prayer')) prayersToRender.push('Final Bedtime Prayer');
+        prayersToRender.push('The Jesus Prayer');
+      }
+      prayersToRender.forEach(p => html += getCard(p));
+      if (dayData.special && selectedMode === 'full') dayData.special.forEach(sp => html += getCard(sp.title, sp.text, { actions: false, note: 'Hymn for the day' }));
+      html += `<div class="rubric split">Through the prayers of the saints commemorated this day... Amen.</div>`;
+      html += selectedMode === 'full' ? getCard('Common Closing') : `<div class="rubric">End with the Common Closing.</div>`;
+      return html;
+    }
+
+    function groupTitles(titles) {
+      return titles.reduce((acc, title) => {
+        const c = getCategory(title);
+        (acc[c] ||= []).push(title);
+        return acc;
+      }, {});
+    }
+
+    function renderLibrary(titles = getPrayerTitles(), heading = 'Prayer Library', subtitle = 'Traditional Orthodox prayers and modern-English Orthodox renderings for daily use.') {
+      const grouped = groupTitles(titles);
+      const cats = Object.keys(grouped).sort((a,b) => a.localeCompare(b));
+      let html = `<div class="page-header"><h1 class="page-title split">${heading}</h1><p class="page-subtitle split">${subtitle}</p></div>`;
+      html += renderQuickChips();
+      cats.forEach(cat => {
+        html += `<section class="category-section"><div class="category-heading"><span>${cat}</span><span>${grouped[cat].length} prayers</span></div>`;
+        grouped[cat].sort((a,b) => a.localeCompare(b)).forEach(title => html += getCard(title));
+        html += `</section>`;
+      });
+      return html;
+    }
+
+    function searchTitles(query) {
+      const q = query.trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      if (!q) return [];
+      return getPrayerTitles().filter(title => {
+        const hay = [title, getCategory(title), getTags(title).join(' '), normalizeText(PDF_TEXT[title])].join(' ').toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderSearch() {
+      const q = searchQuery.trim();
+      let html = `<div class="page-header"><h1 class="page-title split">Search</h1><p class="page-subtitle split">Search by title, occasion, saint, psalm, or phrase.</p></div>`;
+      if (!q) {
+        html += renderQuickChips();
+        html += `<div class="empty-state">Type in the search field above, or open a quick prayer.</div>`;
+      } else {
+        const results = searchTitles(q);
+        html += `<div class="category-heading"><span>${results.length} result${results.length === 1 ? '' : 's'} for “${escapeHTML(q)}”</span><span></span></div>`;
+        if (!results.length) html += `<div class="empty-state">No prayer matched that search. Try “sick,” “travel,” “Theotokos,” “Psalm,” “study,” or “peace.”</div>`;
+        results.forEach(title => html += getCard(title));
+      }
+      return html;
+    }
+
+    function renderFavorites() {
+      const titles = [...favorites].filter(t => PDF_TEXT[t]);
+      if (!titles.length) return `<div class="page-header"><h1 class="page-title split">Favorites</h1><p class="page-subtitle split">Star prayers to keep them here.</p></div>${renderQuickChips()}<div class="empty-state">No favorites yet. Tap ☆ on any prayer to add it here.</div>`;
+      return renderLibrary(titles, 'Favorites', 'Your saved prayers. These stay on this device.');
+    }
+
+    function renderOccasions() {
+      const titles = getPrayerTitles().filter(t => ['Everyday Occasions','Intercessions & Needs','Seasonal & Saints'].includes(getCategory(t)));
+      return renderLibrary(titles, 'Occasions', 'Short Orthodox prayers for meals, work, study, travel, sickness, departed, peace, and seasons.');
+    }
+
+    function renderCommunion() {
+      const titles = getPrayerTitles().filter(t => getCategory(t) === 'Holy Communion');
+      return renderLibrary(titles, 'Holy Communion', 'Preparation and thanksgiving prayers. Follow your parish practice and spiritual father’s guidance.');
+    }
+
+    function renderSettings() {
+      return `<div class="page-header"><h1 class="page-title split">Settings & Sources</h1><p class="page-subtitle split">Reading controls, offline notes, and source notes.</p></div>
+      <div class="settings-grid">
+        <div class="setting-tile"><h3>Text Size</h3><p>Adjust the prayer text for comfortable reading.</p><button class="tool-btn" data-font="down">A−</button> <button class="tool-btn" data-font="up">A+</button> <button class="tool-btn" data-font="reset">Reset</button></div>
+        <div class="setting-tile"><h3>Theme</h3><p>Toggle the warm glass theme or dark mode.</p><button class="tool-btn" data-toggle-theme>Toggle Theme</button></div>
+        <div class="setting-tile"><h3>Focus Mode</h3><p>Hide extra chrome for prayerful reading.</p><button class="tool-btn" data-toggle-focus>Toggle Focus</button></div>
+        <div class="setting-tile"><h3>Offline</h3><p>When opened from GitHub Pages, this PWA caches itself after the first visit and should continue opening without internet.</p></div>
+      </div>
+      <div class="prayer-card"><div class="prayer-card-header"><h3>Orthodox Content Note</h3></div>
+        <div class="prayer-text"><p>This app contains common Orthodox prayers, psalm references, intercessions, hymns, and modern-English renderings of traditional Orthodox devotional prayers. It is meant as a personal prayer aid, not as a replacement for your parish prayer book, priest, or spiritual father.</p><p>Psalms are intentionally listed by reference only; read them from an Orthodox Psalter or your parish prayer book. Reference points used for prayer categories include OCA and Greek Orthodox mealtime prayer pages, and an Orthodox parish prayer book containing prayers for sickness, departed, travel, study, seasons, saints, and Holy Communion.</p><p>${ORTHODOX_SOURCE_NOTES.map(s => `<a href="${s.url}" target="_blank" rel="noopener">${s.name}</a>`).join('<br>')}</p></div>
+      </div>`;
+    }
+
+    function renderNotes() {
+      let html = `<div class="page-header"><h1 class="page-title split">Notes & Tones</h1><p class="page-subtitle split">Resurrectional tones and prayer-rule notes.</p></div>`;
+      html += `<div class="prayer-card"><div class="prayer-card-header"><h3>How to Use This Prayer Book</h3></div><div class="prayer-text"><p>Choose the day, Morning or Evening, and either Full Rule or Short Rule. The Short Rule is designed for consistency; the Full Rule adds psalms, intercessions, and appointed prayers.</p><p>When in doubt, pray slowly and attentively. A shorter prayer said with attention is better than rushing through many words.</p></div></div>`;
+      TONES.forEach(tone => html += getCard(tone.title, tone.text, { actions: false, note: 'Resurrectional troparion' }));
+      return html;
+    }
+
+    function renderOpenPrayer(title) {
+      return `<div class="page-header"><h1 class="page-title split">${escapeHTML(title)}</h1></div><div class="single-prayer-tools"><button class="tool-btn" type="button" data-go-back>← Back</button></div>${getCard(title)}`;
+    }
+
+    function updateApp(animate = true) {
+      saveState();
+      document.querySelectorAll('#day-nav .nav-item').forEach(el => el.classList.toggle('active', currentView === 'day' && el.dataset.day === selectedDay));
+      document.querySelectorAll('#lib-nav .nav-item').forEach(el => el.classList.toggle('active', currentView === el.dataset.view));
+      const isDayView = (currentView === 'day' && !openPrayerTitle);
+      document.getElementById('office-control').style.display = isDayView ? 'inline-flex' : 'none';
+      document.getElementById('rule-control').style.display = isDayView ? 'inline-flex' : 'none';
+      if (isDayView) {
+        document.querySelectorAll('#office-control .seg-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.office === selectedOffice));
+        document.querySelectorAll('#rule-control .seg-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.mode === selectedMode));
+      }
+      setTimeout(() => {
+        updatePillPosition('day-nav', 'day-pill', '.active');
+        updatePillPosition('lib-nav', 'lib-pill', '.active');
+        if (isDayView) {
+          updatePillPosition('office-control', 'office-pill', '.active', true);
+          updatePillPosition('rule-control', 'rule-pill', '.active', true);
+        }
+      }, 10);
+
+      const doRender = () => {
+        let html = '';
+        if (openPrayerTitle) html = renderOpenPrayer(openPrayerTitle);
+        else if (currentView === 'day') html = renderDay();
+        else if (currentView === 'library') html = renderLibrary();
+        else if (currentView === 'search') html = renderSearch();
+        else if (currentView === 'favorites') html = renderFavorites();
+        else if (currentView === 'occasions') html = renderOccasions();
+        else if (currentView === 'communion') html = renderCommunion();
+        else if (currentView === 'settings') html = renderSettings();
+        else if (currentView === 'notes') html = renderNotes();
+        contentArea.innerHTML = html;
+        const savedTop = restoreScrollOnNextRender ? (scrollPositions[getViewKey()] || 0) : 0;
+        scrollContainer.scrollTop = savedTop;
+        restoreScrollOnNextRender = false;
+        updateProgress();
+        if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && window.innerWidth > 900 && animate) {
+          contentArea.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 220, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+        }
+      };
+
+      if (animate && window.innerWidth > 900) {
+        contentArea.style.opacity = '0';
+        contentArea.style.transform = 'translateY(12px)';
+        setTimeout(() => { doRender(); contentArea.style.opacity = '1'; contentArea.style.transform = 'translateY(0)'; }, 110);
+      } else { doRender(); }
+    }
+
+    function updateProgress() {
+      const max = Math.max(1, scrollContainer.scrollHeight - scrollContainer.clientHeight);
+      const pct = clamp(scrollContainer.scrollTop / max, 0, 1) * 100;
+      if (progressBar) progressBar.style.width = pct + '%';
+      if (scrollTopBtn) scrollTopBtn.classList.toggle('show', scrollContainer.scrollTop > 520);
+    }
+
+    function setMenuOpen(open) {
+      sidebar.classList.toggle('open', open);
+      appGlass.classList.toggle('menu-open', open);
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    }
+    function closeMenu() { setMenuOpen(false); }
+    function toggleMenu() { setMenuOpen(!sidebar.classList.contains('open')); }
+
+    function openPrayer(title) {
+      if (!PDF_TEXT[title]) return;
+      lastViewBeforePrayer = currentView && currentView !== 'prayer' ? currentView : (lastViewBeforePrayer || 'library');
+      openPrayerTitle = title;
+      currentView = 'prayer';
+      clearSearch();
+      updateApp();
+      closeMenu();
+    }
+
+    themeBtn.addEventListener('click', () => { isDark = !isDark; applyTheme(); });
+    menuBtn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleMenu(); });
+    closeMenuBtn.addEventListener('click', closeMenu);
+    sidebarBackdrop.addEventListener('click', closeMenu);
+    scrollContainer.addEventListener('scroll', () => { updateProgress(); saveScrollPosition(); }, { passive: true });
+
+    todayBtn.addEventListener('click', () => {
+      selectedDay = dayNames[new Date().getDay()];
+      selectedOffice = new Date().getHours() < 15 ? 'Morning' : 'Evening';
+      currentView = 'day';
+      openPrayerTitle = null;
+      clearSearch();
+      updateApp();
+      showToast('Opened today’s rule');
+    });
+
+    fontDownBtn.addEventListener('click', () => { fontScale = clamp(fontScale - 0.06, 0.86, 1.34); applyFontScale(); });
+    fontUpBtn.addEventListener('click', () => { fontScale = clamp(fontScale + 0.06, 0.86, 1.34); applyFontScale(); });
+    focusBtn.addEventListener('click', () => { focusMode = !focusMode; applyFocusMode(); showToast(focusMode ? 'Focus mode on' : 'Focus mode off'); });
+    focusExitBtn?.addEventListener('click', () => { focusMode = false; applyFocusMode(); showToast('Focus mode off'); });
+
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      openPrayerTitle = null;
+      currentView = 'search';
+      updateApp(false);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { if (focusMode) { focusMode = false; applyFocusMode(); } closeMenu(); }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); searchInput.focus(); }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const dayItem = e.target.closest('[data-day]');
+      if (dayItem) { currentView = 'day'; selectedDay = dayItem.dataset.day; openPrayerTitle = null; clearSearch(); updateApp(); closeMenu(); return; }
+      const viewItem = e.target.closest('[data-view]');
+      if (viewItem) { currentView = viewItem.dataset.view; openPrayerTitle = null; if (currentView !== 'search') clearSearch(); updateApp(); closeMenu(); if (currentView === 'search') setTimeout(() => searchInput.focus(), 250); return; }
+      if (e.target.closest('[data-go-back]')) { openPrayerTitle = null; currentView = lastViewBeforePrayer || 'library'; updateApp(); return; }
+      const officeBtn = e.target.closest('[data-office]');
+      if (officeBtn) { selectedOffice = officeBtn.dataset.office; openPrayerTitle = null; updateApp(); return; }
+      const ruleBtn = e.target.closest('[data-mode]');
+      if (ruleBtn) { selectedMode = ruleBtn.dataset.mode; updateApp(); return; }
+      const quick = e.target.closest('[data-open-prayer]');
+      if (quick) { openPrayer(quick.dataset.openPrayer); return; }
+      const fav = e.target.closest('[data-favorite-title]');
+      if (fav) {
+        const title = fav.dataset.favoriteTitle;
+        if (favorites.has(title)) { favorites.delete(title); showToast('Removed from favorites'); } else { favorites.add(title); showToast('Added to favorites'); }
+        saveFavorites();
+        updateApp(false);
+        return;
+      }
+      const copy = e.target.closest('[data-copy-title]');
+      if (copy) {
+        const title = copy.dataset.copyTitle;
+        const text = `${title}
+
+${stripHTML(PDF_TEXT[title] || '')}`;
+        try { await navigator.clipboard.writeText(text); showToast('Prayer copied'); } catch { showToast('Copy unavailable'); }
+        return;
+      }
+      const share = e.target.closest('[data-share-title]');
+      if (share) {
+        const title = share.dataset.shareTitle;
+        const text = `${title}
+
+${stripHTML(PDF_TEXT[title] || '')}`;
+        if (navigator.share) { try { await navigator.share({ title, text }); } catch {} }
+        else { try { await navigator.clipboard.writeText(text); showToast('Prayer copied'); } catch { showToast('Share unavailable'); } }
+        return;
+      }
+      const font = e.target.closest('[data-font]');
+      if (font) {
+        if (font.dataset.font === 'up') fontScale = clamp(fontScale + .06, .86, 1.34);
+        if (font.dataset.font === 'down') fontScale = clamp(fontScale - .06, .86, 1.34);
+        if (font.dataset.font === 'reset') fontScale = 1;
+        applyFontScale(); return;
+      }
+      if (e.target.closest('[data-toggle-theme]')) { isDark = !isDark; applyTheme(); return; }
+      if (e.target.closest('[data-toggle-focus]')) { focusMode = !focusMode; applyFocusMode(); return; }
+    });
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth > 900) closeMenu();
+      updatePillPosition('day-nav', 'day-pill', '.active');
+      updatePillPosition('lib-nav', 'lib-pill', '.active');
+      updateProgress();
+    }, { passive: true });
+
+    scrollTopBtn?.addEventListener('click', () => { scrollContainer.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+    if (currentView === 'prayer' && !openPrayerTitle) currentView = 'library';
+
+    // Initial setup
+    applyTheme();
+    applyFontScale();
+    applyFocusMode();
+    const dayNav = document.getElementById('day-nav');
+    dayNames.forEach(day => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'nav-item'; el.dataset.day = day; el.innerText = day;
+      dayNav.appendChild(el);
+    });
+    updateApp(false);
+
+    // Performance mode: iPhone Safari cannot handle live html2canvas/WebGL refraction smoothly.
+    // This build uses native CSS liquid glass everywhere, which keeps scrolling responsive.
+    document.documentElement.classList.add('iphone-optimized');
+
+    // Register offline cache after first load. This only works when served over HTTPS
+    // such as GitHub Pages, not when opened directly as a local file.
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
